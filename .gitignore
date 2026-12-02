@@ -42,3 +42,8 @@ Cargo.lock
 ffmpeg
 ffprobe
 Thumbs.db
+
+# Archives & Temp Tooling
+*.7z
+agentbox.md
+agentbox_bridge.md

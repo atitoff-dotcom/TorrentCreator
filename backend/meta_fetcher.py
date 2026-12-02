@@ -34,6 +34,8 @@ def clean_title_from_filename(filename: str) -> dict:
     # Удаление типичных тегов релизов
     rip_tags = r'\b(1080p|720p|2160p|4k|uhd|web-dl|webrip|bdrip|bluray|dvdrip|hdtv|x264|x265|hevc|avc|ddp5\.1|dd5\.1|ac3|aac|dts)\b'
     name = re.sub(rip_tags, '', name, flags=re.IGNORECASE)
+    # Убираем висячие скобки и разделители в конце (например, "Bullitt (" от "Bullitt (1968)")
+    name = re.sub(r'[\(\[\{\-–—_.,:;]+\s*$', '', name)
     clean_name = re.sub(r'\s+', ' ', name).strip()
 
     return {
@@ -47,9 +49,47 @@ def clean_title_from_filename(filename: str) -> dict:
 class MetaFetcher:
     def __init__(self):
         self.config = load_config()
+        self._tmdb_unreachable = False
 
     def reload_config(self):
         self.config = load_config()
+        self._tmdb_unreachable = False
+
+    def _tmdb_get(self, path: str, params: dict, timeout: int = 5):
+        """Выполняет GET-запрос к TMDb с поддержкой HTTP/SOCKS прокси или зеркала/Worker URL."""
+        if self._tmdb_unreachable:
+            return None
+        proxy_cfg = (self.config.get("tmdb_proxy") or "").strip()
+        base_url = TMDB_BASE_URL
+        proxies = None
+
+        if proxy_cfg:
+            if proxy_cfg.startswith(("http://", "https://")) and not any(
+                h in proxy_cfg for h in ("127.0.0.1", "localhost", "@")
+            ) and ":" not in proxy_cfg.split("://", 1)[1].split("/", 1)[0]:
+                # Пользователь указал зеркало / Cloudflare Worker (например, https://workers.dev)
+                base_url = proxy_cfg.rstrip("/")
+                if not base_url.endswith("/3"):
+                    base_url = f"{base_url}/3"
+            else:
+                # Пользователь указал прокси (http://127.0.0.1:7890, socks5h://127.0.0.1:1080 и т.п.)
+                if "://" not in proxy_cfg:
+                    proxy_cfg = f"http://{proxy_cfg}"
+                elif proxy_cfg.startswith("socks5://"):
+                    proxy_cfg = "socks5h://" + proxy_cfg[len("socks5://"):]
+                proxies = {"http": proxy_cfg, "https": proxy_cfg}
+
+        url = f"{base_url}/{path.lstrip('/')}"
+        try:
+            return requests.get(url, params=params, proxies=proxies, timeout=timeout)
+        except requests.exceptions.InvalidSchema as e:
+            self._tmdb_unreachable = True
+            print(f"TMDb proxy schema error (установите PySocks для SOCKS5): {e}")
+            return None
+        except requests.exceptions.RequestException as e:
+            self._tmdb_unreachable = True
+            print(f"TMDb unreachable ({url}): {e}")
+            return None
 
     # --- TMDb Интеграция ---
     def search_tmdb(self, query: str, year: str = None) -> list:
@@ -67,7 +107,9 @@ class MetaFetcher:
             params["year"] = year
 
         try:
-            resp = requests.get(f"{TMDB_BASE_URL}/search/multi", params=params, timeout=4)
+            resp = self._tmdb_get("search/multi", params=params, timeout=5)
+            if not resp:
+                return []
             if resp.status_code == 200:
                 data = resp.json()
                 results = []
@@ -111,7 +153,9 @@ class MetaFetcher:
         }
 
         try:
-            resp = requests.get(f"{TMDB_BASE_URL}/{endpoint}", params=params, timeout=8)
+            resp = self._tmdb_get(endpoint, params=params, timeout=8)
+            if not resp:
+                return {}
             if resp.status_code != 200:
                 return {}
 
@@ -376,11 +420,13 @@ class MetaFetcher:
         if not tmdb_key or not imdb_id:
             return ""
         try:
-            resp = requests.get(
-                f"{TMDB_BASE_URL}/find/{imdb_id}",
+            resp = self._tmdb_get(
+                f"find/{imdb_id}",
                 params={"api_key": tmdb_key, "external_source": "imdb_id"},
                 timeout=4
             )
+            if not resp:
+                return ""
             if resp.status_code != 200:
                 return ""
             data = resp.json()
@@ -388,8 +434,8 @@ class MetaFetcher:
             tv_res = data.get("tv_results", [])
             if movie_res:
                 tmdb_id = movie_res[0].get("id")
-                det_resp = requests.get(
-                    f"{TMDB_BASE_URL}/movie/{tmdb_id}",
+                det_resp = self._tmdb_get(
+                    f"movie/{tmdb_id}",
                     params={"api_key": tmdb_key},
                     timeout=4
                 )
@@ -398,8 +444,8 @@ class MetaFetcher:
                     return ", ".join(companies[:4])
             elif tv_res:
                 tv_id = tv_res[0].get("id")
-                det_resp = requests.get(
-                    f"{TMDB_BASE_URL}/tv/{tv_id}",
+                det_resp = self._tmdb_get(
+                    f"tv/{tv_id}",
                     params={"api_key": tmdb_key},
                     timeout=4
                 )

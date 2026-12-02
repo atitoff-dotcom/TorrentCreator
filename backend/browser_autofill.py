@@ -8,6 +8,7 @@
 import asyncio
 import json
 import threading
+from concurrent.futures import TimeoutError as FuturesTimeoutError
 from pathlib import Path
 
 import nodriver as uc
@@ -22,6 +23,7 @@ class _AutomationWorker:
     def __init__(self):
         self._loop = None
         self._browser = None
+        self._exec_lock = threading.Lock()
         self._ready_event = threading.Event()
         self._thread = threading.Thread(target=self._run_loop, daemon=True)
         self._thread.start()
@@ -74,7 +76,10 @@ class _AutomationWorker:
 
     async def _wait_for_condition(self, page, target_url: str, form_check_js: str, max_seconds: int = 40):
         """Ожидает готовности формы с обработкой Cloudflare и страницы авторизации"""
+        none_streak = 0
         for i in range(max_seconds):
+            if self._browser is None or getattr(self._browser, "stopped", False):
+                return False
             try:
                 status = await self._eval_json(page, f"""
                     const title = (document.title || '').toLowerCase();
@@ -92,8 +97,13 @@ class _AutomationWorker:
                 """)
 
                 if not status:
+                    none_streak += 1
+                    if none_streak >= 6:
+                        print("[nodriver] Вкладка недоступна или была закрыта пользователем.", flush=True)
+                        return False
                     await asyncio.sleep(1.0)
                     continue
+                none_streak = 0
 
                 if status.get("is_ready"):
                     return True
@@ -286,8 +296,19 @@ class _AutomationWorker:
         }
 
     def execute(self, coro_func, *args, timeout: float = 120.0):
-        fut = asyncio.run_coroutine_threadsafe(coro_func(*args), self._loop)
-        return fut.result(timeout=timeout)
+        if not self._exec_lock.acquire(blocking=False):
+            return {"success": False, "error": "Браузер уже выполняет другую операцию автозаполнения."}
+        try:
+            if not self._loop or not self._loop.is_running():
+                return {"success": False, "error": "Фоновый поток браузера не запущен."}
+            fut = asyncio.run_coroutine_threadsafe(coro_func(*args), self._loop)
+            try:
+                return fut.result(timeout=timeout)
+            except FuturesTimeoutError:
+                fut.cancel()
+                return {"success": False, "error": f"Превышено время ожидания браузера ({int(timeout)} сек)."}
+        finally:
+            self._exec_lock.release()
 
 
 _worker = _AutomationWorker()

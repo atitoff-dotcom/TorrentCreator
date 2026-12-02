@@ -14,6 +14,7 @@ let screensManager = null;
 let releaseManager = null;
 let loaderTimeoutId = null;
 let loaderRafId = null;
+window.loaderCancelled = false;
 
 window.showLoader = function(title = 'Выполняется операция...', subtitle = 'Пожалуйста, подождите', progress = null) {
   const el = document.getElementById('globalLoader');
@@ -23,12 +24,19 @@ window.showLoader = function(title = 'Выполняется операция...
   const pBar = document.getElementById('loaderProgressBar');
   const pPerc = document.getElementById('loaderProgressPercent');
 
+  const isProgressMode = progress !== null && progress !== undefined;
+  const alreadyVisible = el && el.style.display === 'flex' && el.classList.contains('active');
+  if (!alreadyVisible) {
+    window.loaderCancelled = false;
+  }
+
   if (textEl) textEl.textContent = title;
   if (subtextEl) subtextEl.textContent = subtitle;
 
-  if (progress !== null && progress !== undefined && pCont && pBar) {
+  if (isProgressMode && pCont && pBar) {
     const val = Math.min(100, Math.max(0, Math.round(progress)));
     pCont.style.display = 'block';
+    pBar.style.transition = 'width 0.25s ease-out';
     pBar.style.width = `${val}%`;
     if (pPerc) {
       pPerc.style.display = 'block';
@@ -39,7 +47,7 @@ window.showLoader = function(title = 'Выполняется операция...
     if (pPerc) pPerc.style.display = 'none';
   }
 
-  if (el) {
+  if (el && !alreadyVisible) {
     el.style.display = 'flex';
     if (loaderRafId) cancelAnimationFrame(loaderRafId);
     loaderRafId = requestAnimationFrame(() => {
@@ -47,11 +55,12 @@ window.showLoader = function(title = 'Выполняется операция...
     });
   }
 
-  // Защитный авто-таймаут: оверлей гарантированно скроется через 10 секунд
+  // Защитный авто-таймаут: 90 сек для операций с прогрессом (загрузка на хостинг) и 20 сек для обычных
+  const timeoutMs = isProgressMode ? 90000 : 20000;
   if (loaderTimeoutId) clearTimeout(loaderTimeoutId);
   loaderTimeoutId = setTimeout(() => {
     window.hideLoader();
-  }, 10000);
+  }, timeoutMs);
 };
 
 window.hideLoader = function() {
@@ -85,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initKzRulesModal();
 
   document.getElementById('loaderCloseBtn')?.addEventListener('click', () => {
+    window.loaderCancelled = true;
     window.hideLoader();
     window.showStatus('Операция отменена пользователем', 'info');
   });
@@ -575,6 +585,7 @@ function initSettings() {
       if (cfg) {
         if (cfg.kinopoisk_api_key) document.getElementById('settingKinopoiskKey').value = cfg.kinopoisk_api_key;
         if (cfg.tmdb_api_key) document.getElementById('settingTmdbKey').value = cfg.tmdb_api_key;
+      if (cfg.tmdb_proxy && document.getElementById('settingTmdbProxy')) document.getElementById('settingTmdbProxy').value = cfg.tmdb_proxy;
         if (cfg.image_host) document.getElementById('settingImageHost').value = cfg.image_host;
         if (cfg.default_tracker && defaultTrackerSelect) {
           defaultTrackerSelect.value = cfg.default_tracker;
@@ -623,6 +634,7 @@ function initSettings() {
       const config = {
         kinopoisk_api_key: document.getElementById('settingKinopoiskKey').value,
         tmdb_api_key: document.getElementById('settingTmdbKey').value,
+        tmdb_proxy: document.getElementById('settingTmdbProxy') ? document.getElementById('settingTmdbProxy').value.trim() : '',
         image_host: document.getElementById('settingImageHost').value,
         default_tracker: defaultTrackerSelect ? defaultTrackerSelect.value : 'kinozal'
       };
@@ -948,3 +960,13 @@ function initKzRulesModal() {
   }
 }
 
+
+window.addEventListener('pywebviewready', async () => {
+  try {
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.get_app_version) {
+      const ver = await window.pywebview.api.get_app_version();
+      const el = document.getElementById('aboutVersionText');
+      if (el && ver) el.textContent = `Версия v${ver}`;
+    }
+  } catch (e) {}
+});

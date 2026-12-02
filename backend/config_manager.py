@@ -3,20 +3,26 @@ import sys
 from pathlib import Path
 
 def get_config_path() -> Path:
-    # 1. Executable directory (portable mode)
-    if getattr(sys, 'frozen', False) or 'pyapp' in sys.executable.lower():
-        exe_dir_cfg = Path(sys.executable).parent / "config.json"
+    if getattr(sys, 'frozen', False):
+        exe_dir = Path(sys.executable).parent
+        exe_dir_cfg = exe_dir / "config.json"
         if exe_dir_cfg.exists():
             return exe_dir_cfg
-    # 2. Local directory (portable / dev mode)
-    cwd_cfg = Path.cwd() / "config.json"
-    if cwd_cfg.exists():
-        return cwd_cfg
-    # 3. Package directory parent
-    pkg_parent_cfg = Path(__file__).resolve().parent.parent / "config.json"
-    if pkg_parent_cfg.exists():
-        return pkg_parent_cfg
-    # 4. User home app directory (~/.torrentcreator/config.json)
+        try:
+            test_file = exe_dir / ".cfg_write_test"
+            test_file.touch()
+            test_file.unlink()
+            return exe_dir_cfg
+        except Exception:
+            pass
+    else:
+        cwd_cfg = Path.cwd() / "config.json"
+        if cwd_cfg.exists():
+            return cwd_cfg
+        pkg_parent_cfg = Path(__file__).resolve().parent.parent / "config.json"
+        if pkg_parent_cfg.exists():
+            return pkg_parent_cfg
+
     user_cfg_dir = Path.home() / ".torrentcreator"
     user_cfg_dir.mkdir(parents=True, exist_ok=True)
     return user_cfg_dir / "config.json"
@@ -30,8 +36,8 @@ DEFAULT_CONFIG = {
     "screenshots_count": 12,
     "screenshots_release_count": 4,
     "image_host": "fastpic",
-    "fastpic_jpeg_quality": 95,
-    "preview_size": 350,
+    "fastpic_jpeg_quality": 98,
+    "preview_size": 320,
     "default_tracker": "kinozal",
     "ffmpeg_path": ""
 }

@@ -4,18 +4,22 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torrentcreator"
-version = "1.0.7"
+version = "1.0.8"
 description = "TorrentCreator - Modern Desktop Release Maker for RuTracker and Kinozal"
 requires-python = ">=3.10"
 dependencies = [
     "pywebview>=6.0.0",
     "nodriver>=0.50.0",
     "requests>=2.30.0",
+    "PySocks>=1.7.1",
     "pillow>=10.0.0",
     "pymediainfo>=7.0.0",
     "torf>=4.0.0",
     "mss>=9.0.0",
 ]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.0.0"]
 
 [project.scripts]
 torrentcreator = "main:main"

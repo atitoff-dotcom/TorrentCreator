@@ -27,6 +27,9 @@
       <button class="tab-btn" data-tab="tab-release">
         <span>📦</span> 3. Релиз и Трекеры
       </button>
+      <button class="tab-btn" data-tab="tab-output">
+        <span>📋</span> Вывод
+      </button>
       <button class="tab-btn" data-tab="tab-settings">
         <span>⚙️</span> Настройки
       </button>
@@ -263,17 +266,41 @@
             </div>
 
             <div style="margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
-              <button id="publishMainBtn" class="btn btn-secondary" style="padding: 10px 24px; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; border-color: rgba(59, 130, 246, 0.4); box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
-                <span>🌐</span> <span id="publishMainBtnText">Открыть и заполнить Кинозал</span>
+              <button id="publishMainBtn" class="btn btn-primary" style="padding: 10px 24px; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+                <span>📋</span> <span id="publishMainBtnText">Сформировать PHPBB (вкладка Вывод)</span>
               </button>
               <span id="publishTrackerHint" style="font-size: 11px; color: var(--text-muted);">
-                Целевой трекер: <span id="currentTrackerName" style="color: var(--primary); font-weight: 500;">Кинозал</span> (можно изменить в Настройках)
+                Целевой трекер: <span id="currentTrackerName" style="color: var(--primary); font-weight: 500;">Кинозал</span> (готовые блоки появятся во вкладке «Вывод»)
               </span>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-            <div style="margin-top: 16px; padding: 12px 16px; background: rgba(16, 185, 129, 0.08); border-radius: var(--radius-sm); border: 1px solid rgba(16, 185, 129, 0.3); font-size: 11.5px; color: var(--text-muted); line-height: 1.5; text-align: center;">
-              <span style="color: #10b981; font-weight: bold;">⚡ Полный автомат:</span> браузер открывается сам и заполняет все поля формы. Логин и проверки трекера сохраняются навсегда.
+    <!-- Вкладка Вывод -->
+    <section id="tab-output" class="tab-pane">
+      <div style="max-width: 1160px; margin: 0 auto;" class="card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>📋 Готовый PHPBB вывод</span>
+          <button type="button" id="refreshOutputBtn" class="btn btn-primary" style="padding:5px 12px;font-size:12px;">🔄 Обновить</button>
+        </div>
+        <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div style="display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--bg-hover);border-radius:var(--radius-md);border:1px solid var(--border-color);">
+            <div style="font-weight:700;font-size:13px;color:#3b82f6;">🔹 RuTracker.org (PHPBB)</div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">Заголовок темы</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outRuTitle" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><input type="text" id="outRuTitle" class="form-control" readonly style="font-family:monospace;font-size:11.5px;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;"><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">BB-код раздачи</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outRuBbcode" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><textarea id="outRuBbcode" class="form-control" readonly style="font-family:monospace;font-size:11.5px;min-height:510px;resize:vertical;"></textarea></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--bg-hover);border-radius:var(--radius-md);border:1px solid var(--border-color);">
+            <div style="font-weight:700;font-size:13px;color:#10b981;">🔸 Кинозал (PHPBB блоки)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11px;">Заголовок раздачи</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzTitle" style="padding:1px 6px;font-size:10.5px;">📋 Копировать</button></div><input type="text" id="outKzTitle" class="form-control" readonly style="font-family:monospace;font-size:11px;"></div>
+              <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11px;">Постер (URL)</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPoster" style="padding:1px 6px;font-size:10.5px;">📋 Копировать</button></div><input type="text" id="outKzPoster" class="form-control" readonly style="font-family:monospace;font-size:11px;"></div>
             </div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">1. Предварительное описание</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPre" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzPre" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:110px;resize:vertical;"></textarea></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">2. Описание</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPlot" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzPlot" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:70px;resize:vertical;"></textarea></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">3. Технические данные</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzTech" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzTech" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:110px;resize:vertical;"></textarea></div>
+            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">4. Оформление, вкладки, примечания, скриншоты</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzField5" style="padding:1px 7px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzField5" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:165px;resize:vertical;"></textarea></div>
           </div>
         </div>
       </div>
@@ -324,6 +351,14 @@
             <button id="copyTmdbDescBtn" type="button" class="btn btn-secondary" style="padding: 3px 8px; font-size: 11px; margin-top: 5px;">
               📋 Скопировать безопасное описание для TMDb
             </button>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Прокси или зеркало для TMDb (опционально)</label>
+            <input type="text" id="settingTmdbProxy" class="form-control" placeholder="http://127.0.0.1:7890 или socks5h://127.0.0.1:1080 или https://workers.dev">
+            <div class="form-hint">
+              Если прямой доступ к api.themoviedb.org заблокирован провайдером, укажите локальный HTTP/SOCKS5-прокси или адрес своего зеркала (Cloudflare Worker).
+            </div>
           </div>
 
           <div class="form-group">

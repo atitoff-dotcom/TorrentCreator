@@ -159,33 +159,103 @@ export class ReleaseManager {
   updateTargetTracker(tracker) {
     this.defaultTracker = tracker || 'kinozal';
     if (this.publishMainBtnText) {
-      this.publishMainBtnText.textContent = this.defaultTracker === 'rutracker' 
-        ? 'Открыть и заполнить RuTracker' 
-        : 'Открыть и заполнить Кинозал';
+      this.publishMainBtnText.textContent = 'Сформировать PHPBB (вкладка Вывод)';
     }
     if (this.currentTrackerName) {
-      this.currentTrackerName.textContent = this.defaultTracker === 'rutracker'
-        ? 'RuTracker'
-        : 'Кинозал';
+      this.currentTrackerName.textContent = this.defaultTracker === 'rutracker' ? 'RuTracker' : 'Кинозал';
     }
   }
 
   bindEvents() {
     if (this.publishMainBtn) {
-      this.publishMainBtn.addEventListener('click', () => this.handlePublishMain());
+      this.publishMainBtn.addEventListener('click', () => this.handleGenerateToOutputTab(true));
     }
-
+    const refreshBtn = document.getElementById('refreshOutputBtn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => this.handleGenerateToOutputTab(false));
+    }
+    const outTabBtn = document.querySelector('.tab-btn[data-tab="tab-output"]');
+    if (outTabBtn) {
+      outTabBtn.addEventListener('click', () => {
+        if (this.state.currentFilePath) this.handleGenerateToOutputTab(false);
+      });
+    }
+    document.querySelectorAll('.copy-output-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.target);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.value || '');
+        } catch (err) {
+          el.select();
+          document.execCommand('copy');
+        }
+        const orig = btn.textContent;
+        btn.textContent = '✓ Скопировано';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+        window.showStatus('Скопировано в буфер обмена', 'success');
+      });
+    });
     if (this.infoFileBtn) {
       this.infoFileBtn.addEventListener('click', () => this.uploadMediaInfoPaste());
     }
   }
 
-  handlePublishMain() {
-    if (this.defaultTracker === 'rutracker') {
-      this.handlePublishRuTracker();
-    } else {
-      this.handlePublishKinozal();
+  switchToOutputTab() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelector('.tab-btn[data-tab="tab-output"]')?.classList.add('active');
+    document.getElementById('tab-output')?.classList.add('active');
+  }
+
+  populateOutputFields(payload) {
+    if (!payload) return;
+    const kz = payload.kinozal_fields || {};
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
+    set('outRuTitle', payload.rutracker_title);
+    set('outRuBbcode', payload.rutracker_bbcode);
+    set('outKzTitle', kz.title_full);
+    set('outKzPoster', kz.poster_url);
+    set('outKzPre', kz.pre_description);
+    set('outKzPlot', kz.plot);
+    set('outKzTech', kz.techdata);
+    set('outKzField5', kz.field5);
+  }
+
+  async handleGenerateToOutputTab(switchTab = true) {
+    if (!this.state.currentFilePath) {
+      window.showStatus('Сначала выберите видеофайл', 'error');
+      return;
     }
+    window.showStatus('Формируем PHPBB-шаблоны...', 'info');
+    window.showLoader('Генерация PHPBB...', 'Подготовка BB-кодов для RuTracker и Кинозала');
+    try {
+      const opts = this.getReleaseOptions();
+      const payload = await window.pywebview.api.generate_release_data(opts, this.state.uploadedScreenshots);
+      if (payload?.error) {
+        window.showStatus('Ошибка генерации: ' + payload.error, 'error');
+        return;
+      }
+      if (payload?.info_file_url && this.infoFileInput) {
+        this.infoFileInput.value = payload.info_file_url;
+        if (this.infoFileStatus) {
+          this.infoFileStatus.textContent = 'Готово ✓';
+          this.infoFileStatus.style.color = 'var(--accent-green)';
+        }
+      }
+      this.currentReleaseData = payload;
+      this.populateOutputFields(payload);
+      if (switchTab) this.switchToOutputTab();
+      window.showStatus('PHPBB-шаблоны готовы во вкладке «Вывод»!', 'success');
+    } catch (e) {
+      window.showStatus('Ошибка генерации: ' + e, 'error');
+    } finally {
+      window.hideLoader();
+    }
+  }
+
+  handlePublishMain() {
+    this.handleGenerateToOutputTab(true);
   }
 
   async uploadMediaInfoPaste() {
@@ -277,16 +347,24 @@ export class ReleaseManager {
       detectedType = 'funny';
     } else if (isDomestic) {
       detectedType = 'ru'; // Для отечественного фильма русская дорожка - оригинал
-    } else if (title.includes('дубл') || title.includes('dub')) {
+    } else if (/\b(dub|дб)\b/i.test(title) || title.includes('дубл')) {
       detectedType = 'dub';
-    } else if (title.includes('двухголос') || title.includes('dvo')) {
+    } else if (/\b(mvo|пм)\b/i.test(title) || (title.includes('проф') && title.includes('многоголос'))) {
+      detectedType = 'mvo';
+    } else if (/\b(dvo|пд)\b/i.test(title) || title.includes('двухголос')) {
       detectedType = 'dvo';
-    } else if (title.includes('одноголос') || title.includes('pvo')) {
+    } else if (/\b(pvo|по)\b/i.test(title) || title.includes('одноголос')) {
       detectedType = 'pvo';
-    } else if (title.includes('автор') || title.includes('гаврилов') || title.includes('живов') || title.includes('володарский') || title.includes('сербин') || title.includes('михалев')) {
+    } else if (/\b(avo|ап)\b/i.test(title) || title.includes('автор') || title.includes('гаврилов') || title.includes('живов') || title.includes('володарский') || title.includes('сербин') || title.includes('михалев') || title.includes('карцев')) {
       detectedType = 'avo';
-    } else if (title.includes('любитель') || title.includes('многоголос')) {
+    } else if (/\b(lmvo|лм)\b/i.test(title) || (title.includes('любитель') && title.includes('многоголос'))) {
       detectedType = 'lmvo';
+    } else if (/\b(ldvo|лд)\b/i.test(title) || (title.includes('любитель') && title.includes('двухголос'))) {
+      detectedType = 'ldvo';
+    } else if (/\b(lvo|ло)\b/i.test(title) || (title.includes('любитель') && title.includes('одноголос'))) {
+      detectedType = 'lvo';
+    } else if (title.includes('многоголос')) {
+      detectedType = 'mvo';
     } else if (idx === 0) {
       detectedType = 'dub'; // Для зарубежного первая русская часто дублированная
     }
@@ -301,34 +379,38 @@ export class ReleaseManager {
     const brStr = track.bitrate ? `~${track.bitrate.replace('kbps', 'Kbps')}` : '';
     const techSpecs = [srStr, track.format, chStr, brStr].filter(Boolean).join(', ');
 
-    // Начальное описание перевода/студии (с очисткой от технического мусора кодеков)
-    let initDesc = (track.title || '').trim();
-    if (initDesc) {
-      const parenMatch = initDesc.match(/\(([^)]+)\)/);
+    // Начальное описание перевода/студии (с очисткой от технического мусора кодеков и тегов типа перевода)
+    const genericTags = ['dub', 'дуб', 'дб', 'дубляж', 'mvo', 'пм', 'dvo', 'пд', 'pvo', 'по', 'avo', 'ап', 'lmvo', 'лм', 'ldvo', 'лд', 'lvo', 'ло', 'original', 'оригинал', 'rus', 'eng', 'russian', 'english', 'звук', 'audio'];
+    const cleanPart = (str) => {
+      let s = (str || '').trim();
+      s = s.replace(/(dts(-hd(\s+ma)?)?|ac3|ac-3|e-ac-3|eac3|truehd|atmos|aac|flac|lpcm|mp3)[\s,]*/gi, '');
+      s = s.replace(/\b\d+\.\d+\b[\s,]*/g, '');
+      s = s.replace(/\b\d+\s*ch\b[\s,]*/gi, '');
+      s = s.replace(/\b\d+\s*kbps\b[\s,]*/gi, '');
+      s = s.replace(/\b\d+\s*k?hz\b[\s,]*/gi, '');
+      s = s.replace(/(двухголос\w*|одноголос\w*|многоголос\w*|дублирован\w*|профессиональн\w*|любительск\w*|авторск\w*|закадров\w*|голос\w*|перевод\w*|озвучк\w*|запись с\w*)[\s,:]*/gi, '');
+      s = s.replace(/^[(),.\s\-–—:]+|[(),.\s\-–—:]+$/g, '').trim();
+      if (!s || genericTags.includes(s.toLowerCase())) return '';
+      return s;
+    };
+
+    let initDesc = '';
+    const rawTitle = (track.title || '').trim();
+    if (rawTitle) {
+      const parenMatch = rawTitle.match(/^([^(]*)\(([^)]+)\)(.*)$/);
       if (parenMatch) {
-        let inside = parenMatch[1];
-        inside = inside.replace(/(двухголос\w*|одноголос\w*|многоголос\w*|дублирован\w*|профессиональн\w*|любительск\w*|авторск\w*|закадров\w*|голос\w*|перевод\w*|озвучк\w*|запись с\w*)[\s,:]*/gi, '').trim();
-        if (inside && !inside.match(/^(dts|ac3|aac|flac|\d+(\.\d+)?(\s*ch|\s*kbps)?)$/i)) {
-          initDesc = inside.replace(/^[,.\s]+|[,.\s]+$/g, '');
+        const outside = cleanPart(`${parenMatch[1]} ${parenMatch[3]}`);
+        const inside = cleanPart(parenMatch[2]);
+        if (outside && inside && outside.toLowerCase() !== inside.toLowerCase()) {
+          initDesc = `${outside} (${inside})`;
         } else {
-          initDesc = '';
+          initDesc = inside || outside;
         }
-      } else if (/(dts(-hd)?|ac3|ac-3|e-ac-3|eac3|truehd|atmos|aac|flac|lpcm|mp3|\b\d+\.\d+\b|\b\d+\s*ch\b|\b\d+\s*kbps\b|\b\d+\s*k?hz\b)/i.test(initDesc)) {
-        initDesc = initDesc.replace(/(dts(-hd(\s+ma)?)?|ac3|ac-3|e-ac-3|eac3|truehd|atmos|aac|flac|lpcm|mp3)[\s,]*/gi, '');
-        initDesc = initDesc.replace(/\b\d+\.\d+\b[\s,]*/g, '');
-        initDesc = initDesc.replace(/\b\d+\s*ch\b[\s,]*/gi, '');
-        initDesc = initDesc.replace(/\b\d+\s*kbps\b[\s,]*/gi, '');
-        initDesc = initDesc.replace(/\b\d+\s*k?hz\b[\s,]*/gi, '');
-        initDesc = initDesc.replace(/(двухголос\w*|одноголос\w*|многоголос\w*|дублирован\w*|профессиональн\w*|любительск\w*|авторск\w*|закадров\w*)[\s,]*/gi, '');
-        initDesc = initDesc.replace(/[()]/g, '').trim();
-        initDesc = initDesc.replace(/^[,.\s\-–—:]+|[,.\s\-–—:]+$/g, '');
+      } else {
+        initDesc = cleanPart(rawTitle);
       }
     }
 
-    const genericLower = initDesc.toLowerCase();
-    if (['dub', 'дуб', 'дубляж', 'mvo', 'пм', 'dvo', 'пд', 'pvo', 'по', 'original', 'оригинал', 'rus', 'eng'].includes(genericLower)) {
-      initDesc = '';
-    }
     if (detectedType === 'ru') {
       initDesc = 'Оригинал';
     } else if (!initDesc && detectedType === 'original') {

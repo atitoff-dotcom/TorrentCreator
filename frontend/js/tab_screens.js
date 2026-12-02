@@ -176,56 +176,89 @@ export class ScreensManager {
 
     window.showLoader(
       'Загрузка скриншотов на Fastpic...',
-      `Подготовка к загрузке 0 из ${total} (0%)`,
-      0
+      `Подготовка к отправке ${total} скриншотов...`,
+      1
     );
     window.showStatus(`Загрузка 0 из ${total} скриншотов на Fastpic...`);
 
     const results = [];
+    const errors = [];
+    let tickerId = null;
     try {
       for (let i = 0; i < total; i++) {
+        if (window.loaderCancelled) {
+          break;
+        }
         const currentNum = i + 1;
-        const percent = Math.round((i / total) * 100);
-        window.showLoader(
-          'Загрузка скриншотов на Fastpic...',
-          `Загрузка кадра ${currentNum} из ${total} (${percent}%)`,
-          percent
-        );
+        const basePct = (i / total) * 100;
+        const nextPct = ((i + 0.92) / total) * 100;
+        const stepStart = Date.now();
+
+        const updateProgress = () => {
+          const elapsedSec = (Date.now() - stepStart) / 1000;
+          // Плавное асимптотическое приближение к концу текущего сегмента, чтобы бар не стоял на месте
+          const fraction = 1 - Math.exp(-elapsedSec / 3.5);
+          const smoothPct = Math.min(99, Math.max(1, basePct + (nextPct - basePct) * fraction));
+          window.showLoader(
+            'Загрузка скриншотов на Fastpic...',
+            `Отправка кадра ${currentNum} из ${total} • ${elapsedSec.toFixed(1)} сек`,
+            smoothPct
+          );
+        };
+
+        updateProgress();
         window.showStatus(`Загрузка скриншота ${currentNum} из ${total} на Fastpic...`);
+        tickerId = setInterval(updateProgress, 250);
 
         let res = null;
-        if (window.pywebview.api.upload_single_screenshot) {
-          res = await window.pywebview.api.upload_single_screenshot(paths[i]);
-        } else {
-          const bulk = await window.pywebview.api.upload_screenshots([paths[i]]);
-          res = Array.isArray(bulk) && bulk.length > 0 ? bulk[0] : null;
+        try {
+          if (window.pywebview.api.upload_single_screenshot) {
+            res = await window.pywebview.api.upload_single_screenshot(paths[i]);
+          } else {
+            const bulk = await window.pywebview.api.upload_screenshots([paths[i]]);
+            res = Array.isArray(bulk) && bulk.length > 0 ? bulk[0] : null;
+          }
+        } finally {
+          if (tickerId) {
+            clearInterval(tickerId);
+            tickerId = null;
+          }
         }
 
         if (res && res.success) {
           results.push(res);
         } else {
+          const errMsg = (res && res.error) ? res.error : 'Неизвестная ошибка';
+          errors.push(`Кадр ${currentNum}: ${errMsg}`);
           console.warn(`Не удалось загрузить кадр ${paths[i]}:`, res);
         }
 
-        const updatedPercent = Math.round((currentNum / total) * 100);
+        const donePct = Math.round((currentNum / total) * 100);
         window.showLoader(
           'Загрузка скриншотов на Fastpic...',
-          `Загружено ${currentNum} из ${total} (${updatedPercent}%)`,
-          updatedPercent
+          currentNum < total
+            ? `Готово ${currentNum} из ${total}, переход к следующему...`
+            : `Завершено: ${currentNum} из ${total} (100%)`,
+          donePct
         );
       }
 
       if (results.length > 0) {
         this.uploadedResults = results;
         this.state.uploadedScreenshots = results;
-        window.showStatus(`Успешно загружено ${results.length} из ${total} скриншотов!`, 'success');
+        if (errors.length > 0) {
+          window.showStatus(`Загружено ${results.length} из ${total}. Ошибки: ${errors.join('; ')}`, 'error');
+        } else {
+          window.showStatus(`Успешно загружено ${results.length} из ${total} скриншотов!`, 'success');
+        }
         
         // Уведомляем Tab 3 (Релиз) об обновлении ссылок
         if (window.onScreenshotsUploaded) {
           window.onScreenshotsUploaded(results);
         }
       } else {
-        window.showStatus('Ошибка при загрузке скриншотов на Fastpic', 'error');
+        const detail = errors.length > 0 ? `: ${errors.join('; ')}` : '';
+        window.showStatus(`Ошибка при загрузке скриншотов на Fastpic${detail}`, 'error');
       }
     } catch (e) {
       window.showStatus(`Ошибка загрузки: ${e}`, 'error');

@@ -1,3 +1,4 @@
+import json
 import re
 import webview
 from pathlib import Path
@@ -10,6 +11,23 @@ class AppAPI:
         self._window = window
         self.current_media_data = None
         self.meta_fetcher = MetaFetcher()
+
+    def get_app_version(self) -> str:
+        """Возвращает текущую версию приложения из метаданных пакета или pyproject.toml"""
+        try:
+            from importlib.metadata import version
+            return version("torrentcreator")
+        except Exception:
+            pass
+        try:
+            import tomllib
+            pyproject = Path(__file__).resolve().parent.parent / "pyproject.toml"
+            if pyproject.exists():
+                with open(pyproject, "rb") as f:
+                    return tomllib.load(f).get("project", {}).get("version", "1.0.7")
+        except Exception:
+            pass
+        return "1.0.7"
 
     def set_window(self, window):
         self._window = window
@@ -66,7 +84,9 @@ class AppAPI:
 
     def save_config(self, cfg: dict):
         """Сохраняет настройки приложения"""
-        res = save_config(cfg)
+        current = load_config()
+        current.update(cfg)
+        res = save_config(current)
         self.meta_fetcher.reload_config()
         return res
 
@@ -146,21 +166,23 @@ class AppAPI:
         except Exception as e:
             return {"error": str(e)}
 
-    def upload_single_screenshot(self, image_path: str, preview_size: int = 350):
+    def upload_single_screenshot(self, image_path: str, preview_size: int = None):
         """Загружает один скриншот на фотохостинг Fastpic"""
         try:
             from backend.screenshot_maker import upload_to_fastpic
-            return upload_to_fastpic(image_path, preview_size)
+            sz = int(preview_size or load_config().get("preview_size", 320))
+            return upload_to_fastpic(image_path, sz)
         except Exception as e:
             return {"error": str(e)}
 
-    def upload_screenshots(self, image_paths: list, preview_size: int = 350):
+    def upload_screenshots(self, image_paths: list, preview_size: int = None):
         """Загружает список изображений на фотохостинг"""
         try:
             from backend.screenshot_maker import upload_to_fastpic
+            sz = int(preview_size or load_config().get("preview_size", 320))
             uploaded = []
             for path in image_paths:
-                res = upload_to_fastpic(path, preview_size)
+                res = upload_to_fastpic(path, sz)
                 if res.get("success"):
                     uploaded.append(res)
             return uploaded
@@ -272,16 +294,6 @@ class AppAPI:
         except Exception as e:
             return {"error": str(e)}
 
-    def get_config(self):
-        """Возвращает текущую конфигурацию приложения"""
-        return load_config()
-
-    def save_config(self, cfg: dict):
-        """Сохраняет конфигурацию приложения"""
-        current = load_config()
-        current.update(cfg)
-        return save_config(current)
-
     def check_ffmpeg_status(self):
         """Проверяет наличие и версию FFmpeg в системе"""
         from backend.ffmpeg_manager import check_ffmpeg_version
@@ -324,9 +336,9 @@ class AppAPI:
 
         def on_progress(pct: int, msg: str):
             if self._window:
-                safe_msg = msg.replace('\\', '\\\\').replace('"', '\\"').replace("'", "\\'")
                 try:
-                    self._window.evaluate_js(f'if (window.onFfmpegDownloadProgress) window.onFfmpegDownloadProgress({pct}, "{safe_msg}");')
+                    js_payload = json.dumps(str(msg), ensure_ascii=False)
+                    self._window.evaluate_js(f'if (window.onFfmpegDownloadProgress) window.onFfmpegDownloadProgress({int(pct)}, {js_payload});')
                 except Exception:
                     pass
 

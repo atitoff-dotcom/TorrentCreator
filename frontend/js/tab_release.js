@@ -177,6 +177,7 @@ export class ReleaseManager {
     const outTabBtn = document.querySelector('.tab-btn[data-tab="tab-output"]');
     if (outTabBtn) {
       outTabBtn.addEventListener('click', () => {
+        this.switchOutputSubtab(this.defaultTracker || 'kinozal');
         if (this.state.currentFilePath) this.handleGenerateToOutputTab(false);
       });
     }
@@ -199,6 +200,20 @@ export class ReleaseManager {
     if (this.infoFileBtn) {
       this.infoFileBtn.addEventListener('click', () => this.uploadMediaInfoPaste());
     }
+    document.querySelectorAll('.output-subtab-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.switchOutputSubtab(btn.dataset.outputTab));
+    });
+  }
+
+  switchOutputSubtab(tracker) {
+    const target = tracker === 'kinozal' ? 'kinozal' : 'rutracker';
+    document.querySelectorAll('.output-subtab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.outputTab === target);
+    });
+    const ruPane = document.getElementById('outputPaneRutracker');
+    const kzPane = document.getElementById('outputPaneKinozal');
+    if (ruPane) ruPane.style.display = target === 'rutracker' ? 'flex' : 'none';
+    if (kzPane) kzPane.style.display = target === 'kinozal' ? 'flex' : 'none';
   }
 
   switchToOutputTab() {
@@ -206,6 +221,9 @@ export class ReleaseManager {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
     document.querySelector('.tab-btn[data-tab="tab-output"]')?.classList.add('active');
     document.getElementById('tab-output')?.classList.add('active');
+    if (this.defaultTracker) {
+      this.switchOutputSubtab(this.defaultTracker);
+    }
   }
 
   populateOutputFields(payload) {

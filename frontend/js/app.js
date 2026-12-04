@@ -87,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initStatus();
   initReleaseForm();
   initFileSelection();
+  initDragAndDrop();
   initManualSearch();
   initSettings();
   initAboutModal();
@@ -189,6 +190,58 @@ function initFileSelection() {
       }
     });
   }
+}
+
+window.handleDroppedPath = function(filePath) {
+  if (!filePath) return;
+  if (!filePath.toLowerCase().endsWith('.mkv')) {
+    showStatus('Поддерживаются только видеофайлы формата .mkv', 'error');
+    return;
+  }
+  const mediaTabBtn = document.querySelector('.tab-btn[data-tab="tab-media"]');
+  if (mediaTabBtn && !mediaTabBtn.classList.contains('active')) {
+    mediaTabBtn.click();
+  }
+  handleFileSelected(filePath);
+};
+
+function initDragAndDrop() {
+  let dragCounter = 0;
+  const dropTargets = [
+    document.querySelector('#tab-media .file-select-bar'),
+    document.querySelector('#tab-media .card')
+  ].filter(Boolean);
+
+  const setHighlight = (active) => {
+    dropTargets.forEach(el => el.classList.toggle('drag-over-active', active));
+  };
+
+  document.addEventListener('dragenter', (e) => {
+    e.preventDefault();
+    dragCounter++;
+    if (dragCounter === 1) setHighlight(true);
+  });
+
+  document.addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    dragCounter = Math.max(0, dragCounter - 1);
+    if (dragCounter === 0) setHighlight(false);
+  });
+
+  document.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  });
+
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragCounter = 0;
+    setHighlight(false);
+    const f = e.dataTransfer?.files?.[0];
+    if (f && f.name && f.name.toLowerCase().endsWith('.mkv')) {
+      window.showLoader('Загрузка файла...', f.name);
+    }
+  });
 }
 
 function handleFileSelected(filePath) {

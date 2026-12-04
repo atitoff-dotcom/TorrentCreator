@@ -207,6 +207,12 @@ body {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.drag-over-active {
+  border-color: var(--primary, #3b82f6) !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
 }
 
 .file-path-display {
@@ -549,3 +555,5 @@ body {
   letter-spacing: 0.5px;
 }
 
+
+.output-subtab-btn{background:transparent;color:var(--text-secondary);border:none;border-radius:var(--radius-sm);transition:all .15s}.output-subtab-btn:hover{color:var(--text-primary);background:var(--bg-hover)}.output-subtab-btn.active{background:var(--primary);color:#fff}

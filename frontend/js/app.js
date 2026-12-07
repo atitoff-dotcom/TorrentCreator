@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initManualSearch();
   initSettings();
   initAboutModal();
+  initHelpModal();
   initNoKeysModal();
   initKzRulesModal();
 
@@ -1097,3 +1098,46 @@ window.addEventListener('pywebviewready', async () => {
     }
   } catch (e) {}
 });
+
+// Модальное окно "Помощь"
+function initHelpModal() {
+  const modal = document.getElementById('helpModal');
+  const openBtn = document.getElementById('helpBtn');
+  const closeBtn = document.getElementById('helpCloseBtn');
+  const closeIconBtn = document.getElementById('helpCloseIconBtn');
+  const goSettingsBtn = document.getElementById('helpGoSettingsBtn');
+
+  if (!modal) return;
+
+  const openModal = () => {
+    modal.style.display = 'flex';
+    requestAnimationFrame(() => modal.classList.add('active'));
+  };
+
+  const closeModal = () => {
+    modal.classList.remove('active');
+    setTimeout(() => { modal.style.display = 'none'; }, 220);
+  };
+
+  if (openBtn) openBtn.addEventListener('click', openModal);
+  if (closeBtn) closeBtn.addEventListener('click', closeModal);
+  if (closeIconBtn) closeIconBtn.addEventListener('click', closeModal);
+
+  if (goSettingsBtn) {
+    goSettingsBtn.addEventListener('click', () => {
+      closeModal();
+      const settingsTabBtn = document.querySelector('.tab-btn[data-tab="tab-settings"]');
+      if (settingsTabBtn) settingsTabBtn.click();
+    });
+  }
+
+  const tabBtns = modal.querySelectorAll('.help-tab-btn');
+  const panes = modal.querySelectorAll('.help-pane');
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.helpTab;
+      tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+      panes.forEach(p => p.classList.toggle('active', p.id === target));
+    });
+  });
+}

@@ -27,6 +27,9 @@
     </nav>
 
     <div class="header-actions">
+      <button id="helpBtn" class="btn btn-secondary header-btn" title="Руководство по настройке и работе">
+        <span>❓</span> <span>Помощь</span>
+      </button>
       <button id="kzRulesBtn" class="btn btn-secondary header-btn" title="Справочник правил Кинозала">
         <span>📘</span> <span>Правила</span>
       </button>
@@ -449,6 +452,100 @@
         <button id="modalIgnoreFfmpegBtn" class="btn btn-secondary" style="padding: 6px; font-size: 11px; opacity: 0.7; text-align: center;">
           Пропустить (продолжить без FFmpeg)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно "Помощь" -->
+  <div id="helpModal" class="loader-overlay" style="display: none;">
+    <div class="loader-card help-modal-card">
+      <button id="helpCloseIconBtn" type="button" class="modal-close-btn" title="Закрыть">✕</button>
+      <div style="display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <span style="font-size: 24px;">❓</span>
+        <div>
+          <h3 style="margin: 0; font-size: 17px; color: var(--text-main); font-weight: 600;">Помощь и настройка TorrentCreator</h3>
+          <span style="font-size: 11.5px; color: var(--text-muted);">Быстрый старт, получение API-ключей и установка FFmpeg</span>
+        </div>
+      </div>
+
+      <div class="help-tabs">
+        <button type="button" class="help-tab-btn active" data-help-tab="help-start">🚀 Быстрый старт</button>
+        <button type="button" class="help-tab-btn" data-help-tab="help-api">🔑 API-ключи</button>
+        <button type="button" class="help-tab-btn" data-help-tab="help-ffmpeg">🎞️ FFmpeg и хостинг</button>
+        <button type="button" class="help-tab-btn" data-help-tab="help-config">💾 Где настройки</button>
+      </div>
+
+      <div class="help-body">
+        <div id="help-start" class="help-pane active">
+          <div class="help-section">
+            <h4>Как оформить раздачу за 4 шага</h4>
+            <ol>
+              <li><b>1. Медиа:</b> выберите видеофайл (<span class="help-code">.mkv</span>) или папку с сериалом — либо просто перетащите файл мышкой в окно программы. MediaInfo и метаданные подтянутся автоматически.</li>
+              <li><b>2. Скриншоты:</b> программа нарежет кадры из фильма. Кликните по 4 удачным кадрам слева, чтобы добавить их в релиз, и нажмите <b>«Залить на хостинг»</b>.</li>
+              <li><b>3. Релиз:</b> проверьте аудиодорожки, субтитры и инфо-файл, затем нажмите <b>«Сформировать PHPBB»</b>.</li>
+              <li><b>Вывод:</b> скопируйте готовые блоки для <b>Кинозала</b> или <b>RuTracker</b> кнопками «Копировать».</li>
+            </ol>
+          </div>
+          <div class="help-section">
+            <h4>Что нужно настроить перед первым запуском</h4>
+            <ul>
+              <li><b>FFmpeg</b> — для нарезки скриншотов (скачивается в 1 клик во вкладке «Настройки»).</li>
+              <li><b>API-ключи Kinopoisk и TMDb</b> — для автоматического поиска описаний, постеров и студий.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="help-api" class="help-pane">
+          <div class="help-section">
+            <h4>1. Kinopoisk Unofficial API (основной для русского)</h4>
+            <ol>
+              <li>Откройте <a class="ext-link" data-url="https://kinopoiskapiunofficial.tech/">kinopoiskapiunofficial.tech</a> и зарегистрируйтесь.</li>
+              <li>В личном кабинете скопируйте ваш <b>API Key</b> (вида <span class="help-code">xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</span>).</li>
+              <li>Бесплатно: <b>500 запросов в сутки</b>, работает без VPN.</li>
+            </ol>
+          </div>
+          <div class="help-section">
+            <h4>2. The Movie Database (TMDb) — постеры и кинокомпании</h4>
+            <ol>
+              <li>Зарегистрируйтесь на <a class="ext-link" data-url="https://www.themoviedb.org/signup">themoviedb.org</a> и откройте <a class="ext-link" data-url="https://www.themoviedb.org/settings/api">Настройки → API</a>.</li>
+              <li>Нажмите <b>Create → Developer</b> и заполните анкету (безопасное описание можно скопировать кнопкой во вкладке «Настройки»).</li>
+              <li>Скопируйте <b>API Key (v3 auth)</b> — 32-символьную строку (<b>не</b> длинный Read Access Token).</li>
+              <li>Если <span class="help-code">api.themoviedb.org</span> заблокирован провайдером, укажите прокси или Cloudflare Worker в поле «Прокси или зеркало для TMDb».</li>
+            </ol>
+          </div>
+        </div>
+
+        <div id="help-ffmpeg" class="help-pane">
+          <div class="help-section">
+            <h4>Установка FFmpeg</h4>
+            <ul>
+              <li><b>Способ 1 (проще всего):</b> откройте вкладку <b>«Настройки»</b> и нажмите <b>«⬇️ Скачать FFmpeg автоматически»</b> — программа сама скачает и подключит <span class="help-code">ffmpeg.exe</span>.</li>
+              <li><b>Способ 2 (в систему):</b> выполните в терминале Windows команду <span class="help-code">winget install Gyan.FFmpeg</span> — FFmpeg пропишется в <span class="help-code">PATH</span> и подхватится автоматически.</li>
+            </ul>
+          </div>
+          <div class="help-section">
+            <h4>Загрузка скриншотов (FastPic / Postimages)</h4>
+            <ul>
+              <li><b>FastPic</b> выбран по умолчанию и <b>не требует регистрации или ключей</b>.</li>
+              <li>Если кадр тяжелее 25 МБ, программа сама перекодирует его в качественный JPEG (4:4:4) перед загрузкой.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="help-config" class="help-pane">
+          <div class="help-section">
+            <h4>Где хранятся настройки (<span class="help-code">config.json</span>)</h4>
+            <ul>
+              <li><b>При установке через инсталлятор (Program Files):</b> <span class="help-code">%USERPROFILE%\.torrentcreator\config.json</span> — ваши ключи сохраняются при обновлении программы.</li>
+              <li><b>В портативном режиме:</b> файл <span class="help-code">config.json</span> лежит рядом с <span class="help-code">TorrentCreator.exe</span>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-color); padding-top: 10px;">
+        <button id="helpGoSettingsBtn" type="button" class="btn btn-primary btn-sm">⚙️ Открыть настройки</button>
+        <button id="helpCloseBtn" type="button" class="btn btn-secondary btn-sm">Закрыть</button>
       </div>
     </div>
   </div>

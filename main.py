@@ -27,9 +27,9 @@ def main():
         title="TorrentCreator",
         url=str(html_path.resolve()),
         js_api=api,
-        width=1100,
-        height=750,
-        min_size=(900, 600),
+        width=1280,
+        height=820,
+        min_size=(1060, 680),
         background_color="#12141a" if config.get("theme") == "dark" else "#f4f6fa"
     )
 

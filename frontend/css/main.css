@@ -602,3 +602,66 @@ body {
 @media (max-width: 980px) {
   .release-layout, .settings-grid, .output-kz-grid { grid-template-columns: 1fr; }
 }
+
+/* Built-in Help Modal */
+.help-modal-card {
+  max-width: 720px;
+  width: 92vw;
+  max-height: 85vh;
+  text-align: left;
+  align-items: stretch;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.help-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: var(--bg-input);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+.help-tab-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.help-tab-btn:hover { color: var(--text-main); background: var(--bg-hover); }
+.help-tab-btn.active { background: var(--primary); color: #fff; }
+.help-body {
+  overflow-y: auto;
+  flex: 1;
+  max-height: calc(85vh - 190px);
+  padding-right: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+.help-pane { display: none; flex-direction: column; gap: 10px; }
+.help-pane.active { display: flex; }
+.help-section {
+  background: var(--bg-hover);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.help-section h4 { font-size: 13.5px; margin-bottom: 6px; color: var(--text-main); }
+.help-section ol, .help-section ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.help-code {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--text-main);
+}

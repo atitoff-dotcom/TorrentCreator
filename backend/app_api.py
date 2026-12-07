@@ -376,5 +376,35 @@ class AppAPI:
         except Exception as e:
             return f"Ошибка экспорта: {e}"
 
+    def check_for_updates(self):
+        """Проверяет наличие новой версии на GitHub Releases."""
+        from backend.updater import check_for_updates
+        return check_for_updates(self.get_app_version())
 
+    def install_update(self, download_url: str):
+        """Скачивает и запускает установщик обновления."""
+        import json
+        import threading
+        from backend.updater import download_and_install_update
 
+        def on_progress(pct: int, msg: str):
+            if self._window:
+                try:
+                    js_payload = json.dumps(str(msg), ensure_ascii=False)
+                    self._window.evaluate_js(
+                        f'if (window.onUpdateDownloadProgress) window.onUpdateDownloadProgress({int(pct)}, {js_payload});'
+                    )
+                except Exception:
+                    pass
+
+        res = download_and_install_update(download_url, progress_callback=on_progress)
+        if res.get("success") and res.get("should_exit") and self._window:
+            def _close_later():
+                import time
+                time.sleep(0.6)
+                try:
+                    self._window.destroy()
+                except Exception:
+                    pass
+            threading.Thread(target=_close_later, daemon=True).start()
+        return res

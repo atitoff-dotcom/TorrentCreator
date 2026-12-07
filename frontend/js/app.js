@@ -857,6 +857,80 @@ function initAboutModal() {
   if (openBtn) openBtn.addEventListener('click', openModal);
   if (closeBtn) closeBtn.addEventListener('click', closeModal);
   if (closeIconBtn) closeIconBtn.addEventListener('click', closeModal);
+
+  const checkBtn = document.getElementById('checkUpdateBtn');
+  const installBtn = document.getElementById('installUpdateBtn');
+  const statusBox = document.getElementById('updateStatusBox');
+  const statusText = document.getElementById('updateStatusText');
+  let pendingUpdate = null;
+
+  window.onUpdateDownloadProgress = (pct, msg) => {
+    if (typeof showLoader === 'function') {
+      showLoader('Загрузка обновления...', msg || 'Пожалуйста, подождите', pct);
+    }
+  };
+
+  if (checkBtn) {
+    checkBtn.addEventListener('click', async () => {
+      if (!window.pywebview || !window.pywebview.api) return;
+      checkBtn.disabled = true;
+      checkBtn.textContent = '⏳ Проверка...';
+      if (installBtn) installBtn.style.display = 'none';
+      if (statusBox && statusText) {
+        statusBox.style.display = 'block';
+        statusText.textContent = 'Проверяем наличие новой версии на GitHub...';
+      }
+
+      try {
+        const res = await window.pywebview.api.check_for_updates();
+        if (!res || !res.success) {
+          statusText.textContent = `Не удалось проверить обновления: ${res?.error || 'ошибка сети'}`;
+        } else if (res.has_update) {
+          pendingUpdate = res;
+          statusText.innerHTML = `Доступна новая версия <b>v${res.latest_version}</b> (у вас v${res.current_version}).`;
+          if (installBtn) {
+            installBtn.style.display = 'inline-flex';
+            installBtn.textContent = res.download_url ? '⬇️ Обновить сейчас' : '🌐 Открыть релиз';
+          }
+        } else {
+          pendingUpdate = null;
+          statusText.textContent = res.message || `У вас установлена актуальная версия (v${res.current_version}).`;
+        }
+      } catch (e) {
+        if (statusText) statusText.textContent = `Ошибка проверки: ${e}`;
+      } finally {
+        checkBtn.disabled = false;
+        checkBtn.textContent = '🔄 Проверить обновления';
+      }
+    });
+  }
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!pendingUpdate || !window.pywebview || !window.pywebview.api) return;
+      if (!pendingUpdate.download_url) {
+        window.pywebview.api.open_external_url(pendingUpdate.release_url);
+        return;
+      }
+      installBtn.disabled = true;
+      closeModal();
+      if (typeof showLoader === 'function') {
+        showLoader('Загрузка обновления...', 'Подключение к GitHub...', 5);
+      }
+      try {
+        const res = await window.pywebview.api.install_update(pendingUpdate.download_url);
+        if (!res || !res.success) {
+          if (typeof hideLoader === 'function') hideLoader();
+          alert(`Не удалось установить обновление: ${res?.error || 'неизвестная ошибка'}`);
+        }
+      } catch (e) {
+        if (typeof hideLoader === 'function') hideLoader();
+        alert(`Ошибка при обновлении: ${e}`);
+      } finally {
+        installBtn.disabled = false;
+      }
+    });
+  }
 }
 
 // 8. Модальное окно отсутствия API-ключей

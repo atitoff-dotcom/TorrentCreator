@@ -13,40 +13,26 @@
   <!-- Верхний Header с вкладками и переключателем тем -->
   <header class="app-header">
     <div class="brand">
-      <img src="logo.png" alt="TorrentCreator" style="width: 26px; height: 26px; object-fit: contain; margin-right: 8px; border-radius: 5px;">
+      <img src="logo.png" alt="TorrentCreator" class="brand-logo">
       <span>TorrentCreator</span>
     </div>
 
     <nav class="tabs-nav">
-      <button class="tab-btn active" data-tab="tab-media">
-        <span>🎬</span> 1. Медиа и Базы
-      </button>
-      <button class="tab-btn" data-tab="tab-screens">
-        <span>📸</span> 2. Скриншоты
-      </button>
-      <button class="tab-btn" data-tab="tab-release">
-        <span>📦</span> 3. Релиз и Трекеры
-      </button>
-      <button class="tab-btn" data-tab="tab-output">
-        <span>📋</span> Вывод
-      </button>
-      <button class="tab-btn" data-tab="tab-settings">
-        <span>⚙️</span> Настройки
-      </button>
+      <button class="tab-btn active" data-tab="tab-media"><span>🎬</span> 1. Медиа</button>
+      <button class="tab-btn" data-tab="tab-screens"><span>📸</span> 2. Скриншоты</button>
+      <button class="tab-btn" data-tab="tab-release"><span>📦</span> 3. Релиз</button>
+      <span class="tabs-divider" aria-hidden="true"></span>
+      <button class="tab-btn" data-tab="tab-output"><span>📋</span> Вывод</button>
+      <button class="tab-btn" data-tab="tab-settings"><span>⚙️</span> Настройки</button>
     </nav>
 
-    <div class="header-actions" style="display: flex; gap: 8px; align-items: center;">
-      <!-- Кнопка Правила Кинозала -->
-      <button id="kzRulesBtn" class="btn btn-secondary" title="Справочник правил Кинозала" style="font-size: 12px; font-weight: 500; padding: 4px 10px; height: 32px; display: inline-flex; align-items: center; gap: 5px;">
-        <span>📘</span> <span>Правила Кинозала</span>
+    <div class="header-actions">
+      <button id="kzRulesBtn" class="btn btn-secondary header-btn" title="Справочник правил Кинозала">
+        <span>📘</span> <span>Правила</span>
       </button>
-
-      <!-- Кнопка О программе -->
-      <button id="aboutBtn" class="btn btn-secondary" title="О программе" style="font-size: 12px; font-weight: 500; padding: 4px 10px; height: 32px; display: inline-flex; align-items: center; gap: 5px;">
+      <button id="aboutBtn" class="btn btn-secondary header-btn" title="О программе">
         <span>ℹ️</span> <span>О программе</span>
       </button>
-
-      <!-- Переключатель светлая / темная тема -->
       <button id="themeToggleBtn" class="icon-btn" title="Переключить тему (Светлая / Темная)">
         <span id="themeIcon">🌙</span>
       </button>
@@ -58,103 +44,94 @@
 
     <!-- Вкладка 1: Медиа и Метаданные -->
     <section id="tab-media" class="tab-pane active">
-      <!-- Панель выбора файла / папки -->
       <div class="file-select-bar">
-        <button id="selectFileBtn" class="btn btn-primary">
-          <span>📁</span> Выбрать видеофайл (.mkv)
-        </button>
-        <button id="selectFolderBtn" class="btn btn-secondary">
-          <span>📂</span> Выбрать папку (сериал)
-        </button>
+        <button id="selectFileBtn" class="btn btn-primary"><span>📁</span> Выбрать видеофайл</button>
+        <button id="selectFolderBtn" class="btn btn-secondary"><span>📂</span> Выбрать папку</button>
         <div id="selectedFilePathText" class="file-path-display">
-          Файл или папка еще не выбраны
+          Файл или папка еще не выбраны — выберите кнопкой или перетащите сюда
         </div>
       </div>
 
-      <!-- Двухколоночный макет: Слева из файла, Справа из баз -->
-      <div class="split-layout">
-        <!-- Левая колонка: Файл / MediaInfo -->
+      <div class="split-layout split-layout-media">
         <div class="card">
           <div class="card-header">
             <span>📄 Данные из видеофайла (MediaInfo)</span>
             <span id="fileBadge" class="badge badge-blue">Файл не выбран</span>
           </div>
           <div class="card-body" id="mediaInfoContainer">
-            <div style="color: var(--text-muted); text-align: center; margin-top: 40px;">
+            <div class="empty-state">
               Перетащите видеофайл для автоматического извлечения MediaInfo
             </div>
           </div>
         </div>
 
-        <!-- Правая колонка: Данные релиза (всегда доступно для ввода и редактирования) -->
         <div class="card">
           <div class="card-header">
             <span>🌐 Данные релиза</span>
             <span id="metaSourceBadge" class="badge badge-green">Готово к вводу</span>
           </div>
-          <div class="card-body" id="metaContainer" style="overflow-y: auto; max-height: calc(100vh - 215px);">
-            <!-- Строка быстрого поиска / вставки ссылки -->
-            <div style="margin-bottom: 8px; display: flex; gap: 8px;">
+          <div class="card-body" id="metaContainer">
+            <div class="form-inline form-group">
               <input type="text" id="manualSearchInput" class="form-control" placeholder="Поиск по названию или ссылка (Kinopoisk / TMDb / IMDb)...">
               <button id="manualSearchBtn" class="btn btn-secondary" style="white-space: nowrap;">🔍 Найти</button>
             </div>
 
-            <!-- Список найденных совпадений онлайн-баз -->
-            <div id="searchResultsDropdown" style="display: none; margin-bottom: 12px; max-height: 220px; overflow-y: auto; background: var(--bg-hover); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 4px;"></div>
+            <div id="searchResultsDropdown" class="search-dropdown"></div>
 
-            <!-- Форма всех полей релиза -->
             <div id="releaseFormFields">
-              <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 10px;">
-                <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-row-title">
+                <div class="form-group">
                   <label class="form-label">Название (русское) *</label>
                   <input type="text" id="metaTitleRu" class="form-control" placeholder="например: Интерстеллар">
                 </div>
-                <div class="form-group" style="margin-bottom: 0;">
-                  <label class="form-label">Год выпуска</label>
+                <div class="form-group">
+                  <label class="form-label">Год</label>
                   <input type="text" id="metaYear" class="form-control" placeholder="2014">
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom: 10px;">
-                <label class="form-label">Оригинальное название</label>
-                <input type="text" id="metaTitleOrig" class="form-control" placeholder="например: Interstellar">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label">Оригинальное название</label>
+                  <input type="text" id="metaTitleOrig" class="form-control" placeholder="Interstellar">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Жанр (2–6 через запятую)</label>
+                  <input type="text" id="metaGenre" class="form-control" placeholder="Фантастика, драма, приключения">
+                </div>
               </div>
 
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
-                <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-row-2">
+                <div class="form-group">
                   <label class="form-label">Страна</label>
                   <input type="text" id="metaCountry" class="form-control" placeholder="США, Великобритания">
                 </div>
-                <div class="form-group" style="margin-bottom: 0;">
+                <div class="form-group">
                   <label class="form-label">Кинокомпания / Студия</label>
                   <input type="text" id="metaStudio" class="form-control" placeholder="Paramount Vantage, Miramax...">
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom: 10px;">
-                <label class="form-label">Жанр (2-6 через запятую)</label>
-                <input type="text" id="metaGenre" class="form-control" placeholder="Фантастика, драма, приключения">
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label">Режиссер</label>
+                  <input type="text" id="metaDirector" class="form-control" placeholder="Кристофер Нолан">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Ссылка на постер</label>
+                  <div class="form-inline">
+                    <input type="text" id="metaPoster" class="form-control" placeholder="https://... постер.jpg">
+                    <img id="metaPosterThumb" src="" alt="Постер" class="poster-thumb-mini">
+                  </div>
+                </div>
               </div>
 
-              <div class="form-group" style="margin-bottom: 10px;">
-                <label class="form-label">Режиссер</label>
-                <input type="text" id="metaDirector" class="form-control" placeholder="Кристофер Нолан">
-              </div>
-
-              <div class="form-group" style="margin-bottom: 10px;">
+              <div class="form-group">
                 <label class="form-label">В ролях (или Исполнитель / Ведущий)</label>
                 <input type="text" id="metaCast" class="form-control" placeholder="Мэттью Макконахи, Энн Хэтэуэй...">
               </div>
 
-              <div class="form-group" style="margin-bottom: 10px;">
-                <label class="form-label">Ссылка на постер</label>
-                <div style="display: flex; gap: 10px; align-items: center;">
-                  <input type="text" id="metaPoster" class="form-control" placeholder="https://... постер.jpg">
-                  <img id="metaPosterThumb" src="" alt="Постер" style="width: 36px; height: 50px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: none;">
-                </div>
-              </div>
-
-              <div class="form-group" style="margin-bottom: 0;">
+              <div class="form-group">
                 <label class="form-label">Описание сюжета</label>
                 <textarea id="metaPlot" class="form-control" rows="3" placeholder="Краткое описание фильма или передачи..."></textarea>
               </div>
@@ -166,33 +143,27 @@
 
     <!-- Вкладка 2: Скриншоты -->
     <section id="tab-screens" class="tab-pane">
-      <div class="split-layout">
-        <!-- Левая колонка: Все нарезанные кадры -->
+      <div class="split-layout split-layout-screens">
         <div class="card">
           <div class="card-header">
             <span>🎞️ Нарезанные кадры из фильма</span>
-            <button id="addMoreScreensBtn" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">+ Еще кадры</button>
+            <button id="addMoreScreensBtn" class="btn btn-secondary btn-sm">+ Еще кадры</button>
           </div>
           <div class="card-body">
             <div id="allScreensGrid" class="screens-grid">
-              <div style="grid-column: 1/-1; color: var(--text-muted); text-align: center; margin-top: 40px;">
-                Кадры будут автоматически нарезаны после выбора видео
-              </div>
+              <div class="empty-state">Кадры будут автоматически нарезаны после выбора видео</div>
             </div>
           </div>
         </div>
 
-        <!-- Правая колонка: Отобранные кадры для раздачи -->
         <div class="card">
           <div class="card-header">
             <span>✅ Отобранные для релиза (<span id="selectedScreensCount">0</span>/4)</span>
-            <button id="uploadScreensBtn" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px;">Залить на хостинг</button>
+            <button id="uploadScreensBtn" class="btn btn-primary btn-sm">Залить на хостинг</button>
           </div>
           <div class="card-body">
             <div id="selectedScreensGrid" class="screens-grid">
-              <div style="grid-column: 1/-1; color: var(--text-muted); text-align: center; margin-top: 40px;">
-                Кликните на кадр слева, чтобы добавить его в оформление раздачи
-              </div>
+              <div class="empty-state">Кликните на кадр слева, чтобы добавить его в оформление раздачи</div>
             </div>
           </div>
         </div>
@@ -201,38 +172,39 @@
 
     <!-- Вкладка 3: Релиз и Трекеры -->
     <section id="tab-release" class="tab-pane">
-      <div style="max-width: 650px; margin: 0 auto;">
+      <div class="release-layout">
         <div class="card">
           <div class="card-header">
-            <span>🚀 Параметры релиза и Публикация</span>
+            <span>🎛️ Дорожки и субтитры</span>
           </div>
           <div class="card-body">
-            <!-- Динамический блок редактирования аудиодорожек -->
-            <div class="form-group" style="margin-bottom: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label class="form-label" style="margin: 0; font-weight: 600;">🔊 Аудиодорожки релиза</label>
-                <span id="audioTracksBadge" class="badge" style="font-size: 11px; background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); padding: 2px 8px; border-radius: 4px;">0 дорожек</span>
+            <div class="form-group" style="margin-bottom: 16px;">
+              <div class="form-label-row">
+                <label class="form-label" style="margin: 0;">🔊 Аудиодорожки релиза</label>
+                <span id="audioTracksBadge" class="badge badge-blue">0 дорожек</span>
               </div>
               <div id="audioTracksContainer" style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-size: 12px; color: var(--text-muted); padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); text-align: center;">
-                  Выберите видеофайл для автоматического определения аудиодорожек
-                </div>
+                <div class="empty-box">Выберите видеофайл для автоматического определения аудиодорожек</div>
               </div>
             </div>
 
-            <!-- Динамический блок редактирования субтитров -->
-            <div class="form-group" style="margin-bottom: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <label class="form-label" style="margin: 0; font-weight: 600;">💬 Субтитры релиза</label>
-                <span id="subtitlesBadge" class="badge" style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 4px;">0 субтитров</span>
+            <div class="form-group">
+              <div class="form-label-row">
+                <label class="form-label" style="margin: 0;">💬 Субтитры релиза</label>
+                <span id="subtitlesBadge" class="badge badge-green">0 субтитров</span>
               </div>
               <div id="subtitlesContainer" style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-size: 12px; color: var(--text-muted); padding: 12px; background: var(--bg-input); border-radius: var(--radius-sm); text-align: center;">
-                  Выберите видеофайл для автоматического определения субтитров
-                </div>
+                <div class="empty-box">Выберите видеофайл для автоматического определения субтитров</div>
               </div>
             </div>
+          </div>
+        </div>
 
+        <div class="card">
+          <div class="card-header">
+            <span>🚀 Параметры публикации</span>
+          </div>
+          <div class="card-body">
             <div class="form-group">
               <label class="form-label">Подраздел RuTracker</label>
               <select id="rutrackerSubcategory" class="form-control">
@@ -243,34 +215,34 @@
                 <option value="animation_hd">Мультфильмы (HD Video)</option>
               </select>
             </div>
-            <div class="form-group" style="margin-bottom: 20px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                <label class="form-label" style="margin: 0; font-weight: 600;">📄 Инфо-файл MediaInfo</label>
+
+            <div class="form-group">
+              <div class="form-label-row">
+                <label class="form-label" style="margin: 0;">📄 Инфо-файл MediaInfo</label>
                 <span id="infoFileStatus" style="font-size: 11px; color: var(--text-muted);">Загрузится автоматически</span>
               </div>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" id="infoFileUrl" class="form-control" placeholder="https://rentry.co/... (зальётся автоматически при публикации)" style="font-size: 12px; height: 34px;">
-                <button type="button" id="uploadInfoFileBtn" class="btn btn-secondary" style="white-space: nowrap; padding: 6px 14px; font-size: 12px; height: 34px;" title="Залить отчёт MediaInfo на Rentry прямо сейчас">
+              <div class="form-inline">
+                <input type="text" id="infoFileUrl" class="form-control form-control-mono" placeholder="https://rentry.co/... (зальётся автоматически)">
+                <button type="button" id="uploadInfoFileBtn" class="btn btn-secondary btn-sm" style="white-space: nowrap;" title="Залить отчёт MediaInfo на Rentry прямо сейчас">
                   Залить
                 </button>
               </div>
             </div>
 
-            <!-- Индикатор проверки правил Кинозала -->
-            <div id="kzValidationBanner" style="display: none; margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 12px; border: 1px solid var(--border-color); background: var(--bg-hover);">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div id="kzValidationBanner" class="validation-banner">
+              <div class="form-label-row" style="margin-bottom: 0;">
                 <span id="kzValidationTitle" style="font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"></span>
-                <button type="button" id="kzValidationAutoFixBtn" class="btn btn-primary" style="display: none; padding: 4px 10px; font-size: 11px;">🔧 Исправить автоматически</button>
+                <button type="button" id="kzValidationAutoFixBtn" class="btn btn-primary btn-xs" style="display: none;">🔧 Исправить автоматически</button>
               </div>
               <div id="kzValidationList" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px;"></div>
             </div>
 
-            <div style="margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px;">
-              <button id="publishMainBtn" class="btn btn-primary" style="padding: 10px 24px; font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;">
+            <div class="publish-box">
+              <button id="publishMainBtn" class="btn btn-primary" style="width: 100%; padding: 10px 18px; font-size: 13.5px;">
                 <span>📋</span> <span id="publishMainBtnText">Сформировать PHPBB (вкладка Вывод)</span>
               </button>
-              <span id="publishTrackerHint" style="font-size: 11px; color: var(--text-muted);">
-                Целевой трекер: <span id="currentTrackerName" style="color: var(--primary); font-weight: 500;">Кинозал</span> (готовые блоки появятся во вкладке «Вывод»)
+              <span id="publishTrackerHint" class="form-hint" style="text-align: center;">
+                Целевой трекер: <span id="currentTrackerName" style="color: var(--primary); font-weight: 600;">Кинозал</span> (готовые блоки появятся во вкладке «Вывод»)
               </span>
             </div>
           </div>
@@ -280,33 +252,87 @@
 
     <!-- Вкладка Вывод -->
     <section id="tab-output" class="tab-pane">
-      <div style="width: 100%; max-height: calc(100vh - 108px); display: flex; flex-direction: column;" class="card">
-        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;flex-shrink:0;">
-          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+      <div class="card output-card">
+        <div class="card-header">
+          <div class="form-inline" style="gap: 12px; flex-wrap: wrap;">
             <span>📋 Готовый PHPBB вывод</span>
-            <div class="output-subtabs" style="display:inline-flex;gap:6px;background:var(--bg-input);padding:3px;border-radius:var(--radius-md);border:1px solid var(--border-color);">
-              <button type="button" class="btn output-subtab-btn active" data-output-tab="kinozal" style="padding:4px 12px;font-size:12px;font-weight:600;">🔸 Кинозал</button>
-              <button type="button" class="btn output-subtab-btn" data-output-tab="rutracker" style="padding:4px 12px;font-size:12px;font-weight:600;">🔹 RuTracker</button>
+            <div class="output-subtabs">
+              <button type="button" class="btn output-subtab-btn active" data-output-tab="kinozal">🔸 Кинозал</button>
+              <button type="button" class="btn output-subtab-btn" data-output-tab="rutracker">🔹 RuTracker</button>
             </div>
           </div>
-          <button type="button" id="refreshOutputBtn" class="btn btn-primary" style="padding:5px 12px;font-size:12px;">🔄 Обновить</button>
+          <button type="button" id="refreshOutputBtn" class="btn btn-primary btn-sm">🔄 Обновить</button>
         </div>
-        <div class="card-body" style="overflow-y:auto;flex:1;padding:12px 14px;">
-          <div id="outputPaneRutracker" class="output-subtab-pane" style="display:none;flex-direction:column;gap:8px;padding:10px 12px;background:var(--bg-hover);border-radius:var(--radius-md);border:1px solid var(--border-color);">
-            <div style="font-weight:700;font-size:13px;color:#3b82f6;">🔹 RuTracker.org (PHPBB)</div>
-            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">Заголовок темы</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outRuTitle" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><input type="text" id="outRuTitle" class="form-control" readonly style="font-family:monospace;font-size:11.5px;"></div>
-            <div style="flex:1;display:flex;flex-direction:column;"><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">BB-код раздачи</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outRuBbcode" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><textarea id="outRuBbcode" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:calc(100vh - 285px);min-height:220px;resize:vertical;"></textarea></div>
-          </div>
-          <div id="outputPaneKinozal" class="output-subtab-pane" style="display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:var(--bg-hover);border-radius:var(--radius-md);border:1px solid var(--border-color);">
-            <div style="font-weight:700;font-size:13px;color:#10b981;">🔸 Кинозал (PHPBB блоки)</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">Заголовок раздачи</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzTitle" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><input type="text" id="outKzTitle" class="form-control" readonly style="font-family:monospace;font-size:11.5px;"></div>
-              <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;">Постер (URL)</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPoster" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><input type="text" id="outKzPoster" class="form-control" readonly style="font-family:monospace;font-size:11.5px;"></div>
+
+        <div class="card-body">
+          <div id="outputPaneRutracker" class="output-subtab-pane" style="display: none;">
+            <div class="form-group">
+              <div class="form-label-row">
+                <label class="form-label" style="margin: 0;">🔹 Заголовок темы (RuTracker)</label>
+                <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outRuTitle">📋 Копировать</button>
+              </div>
+              <input type="text" id="outRuTitle" class="form-control form-control-mono" readonly>
             </div>
-            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">1. Предварительное описание</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPre" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzPre" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:74px;resize:vertical;"></textarea></div>
-            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">2. Описание</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzPlot" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzPlot" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:56px;resize:vertical;"></textarea></div>
-            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">3. Технические данные</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzTech" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzTech" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:74px;resize:vertical;"></textarea></div>
-            <div><div style="display:flex;justify-content:space-between;margin-bottom:3px;"><label class="form-label" style="margin:0;font-size:11.5px;font-weight:600;">4. Оформление, вкладки, примечания, скриншоты</label><button type="button" class="btn btn-secondary copy-output-btn" data-target="outKzField5" style="padding:2px 8px;font-size:11px;">📋 Копировать</button></div><textarea id="outKzField5" class="form-control" readonly style="font-family:monospace;font-size:11.5px;height:96px;resize:vertical;"></textarea></div>
+            <div class="output-block" style="flex: 1;">
+              <div class="form-label-row">
+                <label class="form-label" style="margin: 0;">BB-код раздачи</label>
+                <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outRuBbcode">📋 Копировать</button>
+              </div>
+              <textarea id="outRuBbcode" class="form-control form-control-mono" readonly></textarea>
+            </div>
+          </div>
+
+          <div id="outputPaneKinozal" class="output-subtab-pane">
+            <div class="form-row-2" style="margin-bottom: 0;">
+              <div>
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">Заголовок раздачи</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzTitle">📋 Копировать</button>
+                </div>
+                <input type="text" id="outKzTitle" class="form-control form-control-mono" readonly>
+              </div>
+              <div>
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">Постер (URL)</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzPoster">📋 Копировать</button>
+                </div>
+                <input type="text" id="outKzPoster" class="form-control form-control-mono" readonly>
+              </div>
+            </div>
+
+            <div class="output-kz-grid">
+              <div class="output-block">
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">1. Предварительное описание</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzPre">📋 Копировать</button>
+                </div>
+                <textarea id="outKzPre" class="form-control form-control-mono" readonly></textarea>
+              </div>
+
+              <div class="output-block">
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">2. Описание</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzPlot">📋 Копировать</button>
+                </div>
+                <textarea id="outKzPlot" class="form-control form-control-mono" readonly></textarea>
+              </div>
+
+              <div class="output-block">
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">3. Технические данные</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzTech">📋 Копировать</button>
+                </div>
+                <textarea id="outKzTech" class="form-control form-control-mono" readonly></textarea>
+              </div>
+
+              <div class="output-block">
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">4. Оформление, вкладки, примечания, скриншоты</label>
+                  <button type="button" class="btn btn-secondary btn-xs copy-output-btn" data-target="outKzField5">📋 Копировать</button>
+                </div>
+                <textarea id="outKzField5" class="form-control form-control-mono" readonly></textarea>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -314,77 +340,79 @@
 
     <!-- Вкладка 4: Настройки -->
     <section id="tab-settings" class="tab-pane">
-      <div style="max-width: 600px; margin: 0 auto;" class="card">
-        <div class="card-header">
-          <span>⚙️ Настройки программы</span>
+      <div class="settings-layout">
+        <div class="settings-grid">
+          <div class="card">
+            <div class="card-header"><span>⚙️ Основные параметры и FFmpeg</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Трекер для публикации по умолчанию</label>
+                <select id="settingDefaultTracker" class="form-control">
+                  <option value="kinozal">Кинозал (Kinozal.tv)</option>
+                  <option value="rutracker">RuTracker.org</option>
+                </select>
+                <div class="form-hint">Определяет целевой трекер на вкладке «3. Релиз»</div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Фотохостинг скриншотов</label>
+                <select id="settingImageHost" class="form-control">
+                  <option value="fastpic">Fastpic.org (рекомендован для RuTracker и Kinozal)</option>
+                  <option value="postimages">Postimages.org</option>
+                </select>
+              </div>
+
+              <div class="settings-subbox">
+                <div class="form-label-row">
+                  <label class="form-label" style="margin: 0;">Утилита FFmpeg (видео и скриншоты)</label>
+                  <span id="ffmpegStatusBadge" class="badge badge-green">Проверка...</span>
+                </div>
+                <div class="form-inline" style="margin-bottom: 8px;">
+                  <input type="text" id="settingFfmpegPath" class="form-control form-control-mono" placeholder="Системный PATH или укажите путь..." readonly>
+                  <button type="button" id="browseFfmpegBtn" class="btn btn-secondary btn-sm" style="white-space: nowrap;">Обзор...</button>
+                </div>
+                <div class="form-label-row" style="margin-bottom: 0;">
+                  <button type="button" id="downloadFfmpegBtn" class="btn btn-secondary btn-xs">⬇️ Скачать FFmpeg автоматически</button>
+                  <span id="ffmpegVersionText" style="font-size: 11px; color: var(--text-muted);"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span>🔑 API-ключи и сеть</span></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">API-ключ Kinopoisk Unofficial</label>
+                <input type="password" id="settingKinopoiskKey" class="form-control" placeholder="Токен Kinopoisk API...">
+                <div class="form-hint">
+                  Получить бесплатно на <a class="ext-link" data-url="https://kinopoiskapiunofficial.tech/">kinopoiskapiunofficial.tech</a>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">API-ключ TMDb (The Movie Database)</label>
+                <input type="password" id="settingTmdbKey" class="form-control" placeholder="API ключ TMDb...">
+                <div class="form-hint">
+                  Регистрация на <a class="ext-link" data-url="https://www.themoviedb.org/signup">themoviedb.org</a> → <a class="ext-link" data-url="https://www.themoviedb.org/settings/api">Настройки API</a>
+                </div>
+                <button id="copyTmdbDescBtn" type="button" class="btn btn-secondary btn-xs" style="margin-top: 6px;">
+                  📋 Скопировать безопасное описание для TMDb
+                </button>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Прокси или зеркало для TMDb (опционально)</label>
+                <input type="text" id="settingTmdbProxy" class="form-control" placeholder="http://127.0.0.1:7890 или socks5h://127.0.0.1:1080">
+                <div class="form-hint">Локальный HTTP/SOCKS5-прокси или адрес зеркала (Cloudflare Worker)</div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="card-body">
 
-          <!-- Выбор трекера по умолчанию -->
-          <div class="form-group">
-            <label class="form-label">Трекер для публикации по умолчанию</label>
-            <select id="settingDefaultTracker" class="form-control">
-              <option value="kinozal">Кинозал (Kinozal.tv)</option>
-              <option value="rutracker">RuTracker.org</option>
-            </select>
-            <div class="form-hint">Определяет, какая кнопка отображается на вкладке «3. Релиз»</div>
-          </div>
-
-          <!-- Блок FFmpeg -->
-          <div class="form-group" style="padding: 14px; background: var(--bg-hover); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <label class="form-label" style="margin: 0; font-weight: 600;">Утилита FFmpeg (видео и скриншоты)</label>
-              <span id="ffmpegStatusBadge" class="badge badge-green">Проверка...</span>
-            </div>
-            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-              <input type="text" id="settingFfmpegPath" class="form-control" placeholder="Системный PATH или укажите путь..." readonly style="font-size: 12px;">
-              <button type="button" id="browseFfmpegBtn" class="btn btn-secondary" style="white-space: nowrap; font-size: 12px; padding: 6px 12px;">Обзор...</button>
-            </div>
-            <div style="display: flex; gap: 10px; align-items: center; justify-content: space-between;">
-              <button type="button" id="downloadFfmpegBtn" class="btn btn-secondary" style="font-size: 11.5px; padding: 5px 12px;">
-                ⬇️ Скачать FFmpeg автоматически
-              </button>
-              <span id="ffmpegVersionText" style="font-size: 11.5px; color: var(--text-muted);"></span>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">API-ключ TMDb (The Movie Database)</label>
-            <input type="password" id="settingTmdbKey" class="form-control" placeholder="API ключ TMDb...">
-            <div class="form-hint">
-              Получить бесплатно: зарегистрируйтесь на <a class="ext-link" data-url="https://www.themoviedb.org/signup">themoviedb.org</a> и создайте ключ в <a class="ext-link" data-url="https://www.themoviedb.org/settings/api">Настройках API</a>.
-            </div>
-            <button id="copyTmdbDescBtn" type="button" class="btn btn-secondary" style="padding: 3px 8px; font-size: 11px; margin-top: 5px;">
-              📋 Скопировать безопасное описание для TMDb
-            </button>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Прокси или зеркало для TMDb (опционально)</label>
-            <input type="text" id="settingTmdbProxy" class="form-control" placeholder="http://127.0.0.1:7890 или socks5h://127.0.0.1:1080 или https://workers.dev">
-            <div class="form-hint">
-              Если прямой доступ к api.themoviedb.org заблокирован провайдером, укажите локальный HTTP/SOCKS5-прокси или адрес своего зеркала (Cloudflare Worker).
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">API-ключ Kinopoisk Unofficial</label>
-            <input type="password" id="settingKinopoiskKey" class="form-control" placeholder="Токен Kinopoisk API...">
-            <div class="form-hint">
-              Получить бесплатно: зарегистрируйтесь на <a class="ext-link" data-url="https://kinopoiskapiunofficial.tech/">kinopoiskapiunofficial.tech</a> (ключ выдается в кабинете)
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Фотохостинг скриншотов</label>
-            <select id="settingImageHost" class="form-control">
-              <option value="fastpic">Fastpic.org (рекомендован для RuTracker и Kinozal)</option>
-              <option value="postimages">Postimages.org</option>
-            </select>
-          </div>
-
-          <div style="margin-top: 20px; text-align: right;">
-            <button id="saveSettingsBtn" class="btn btn-primary">Сохранить настройки</button>
+        <div class="card">
+          <div class="settings-footer">
+            <button id="saveSettingsBtn" class="btn btn-primary">💾 Сохранить настройки</button>
           </div>
         </div>
       </div>
@@ -437,12 +465,23 @@
         </div>
       </div>
       <div style="font-size: 13px; color: var(--text-main); line-height: 1.6; margin: 4px 0; background: var(--bg-hover); padding: 14px 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-        Если вы нашли в программе ошибки или у вас есть пожелания, напишите автору желательно с скриншотами по адресу:<br>
-        <div style="margin-top: 8px;">
+        <div>
+          Страница проекта (справка и новые версии):<br>
+          <a href="https://github.com/atitoff-dotcom/TorrentCreator" class="ext-link" data-url="https://github.com/atitoff-dotcom/TorrentCreator" style="color: var(--primary); font-weight: 600; text-decoration: underline; font-size: 13.5px; word-break: break-all;">https://github.com/atitoff-dotcom/TorrentCreator</a>
+        </div>
+        <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+          Если вы нашли в программе ошибки или у вас есть пожелания, напишите автору (желательно со скриншотами):<br>
           <a href="mailto:a.tit.off@gmail.com" class="ext-link" data-url="mailto:a.tit.off@gmail.com" style="color: var(--primary); font-weight: 600; text-decoration: underline; font-size: 14px;">a.tit.off@gmail.com</a>
         </div>
       </div>
-      <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+      <div id="updateStatusBox" style="display: none; font-size: 12px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); line-height: 1.45;">
+        <div id="updateStatusText"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="checkUpdateBtn" type="button" class="btn btn-secondary btn-sm">🔄 Проверить обновления</button>
+          <button id="installUpdateBtn" type="button" class="btn btn-primary btn-sm" style="display: none;">⬇️ Обновить сейчас</button>
+        </div>
         <button id="aboutCloseBtn" class="btn btn-secondary" style="padding: 6px 20px;">Закрыть</button>
       </div>
     </div>

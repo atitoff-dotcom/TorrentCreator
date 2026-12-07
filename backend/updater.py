@@ -109,9 +109,14 @@ def download_and_install_update(download_url: str, progress_callback=None) -> di
             progress_callback(100, "Запуск установщика...")
 
         if sys.platform == "win32":
+            creationflags = (
+                getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+            )
             subprocess.Popen(
                 [dest_path, "/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"],
                 close_fds=True,
+                creationflags=creationflags,
             )
             return {"success": True, "should_exit": True, "path": dest_path}
 

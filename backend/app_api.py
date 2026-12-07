@@ -398,13 +398,11 @@ class AppAPI:
                     pass
 
         res = download_and_install_update(download_url, progress_callback=on_progress)
-        if res.get("success") and res.get("should_exit") and self._window:
+        if res.get("success") and res.get("should_exit"):
             def _close_later():
+                import os
                 import time
-                time.sleep(0.6)
-                try:
-                    self._window.destroy()
-                except Exception:
-                    pass
+                time.sleep(0.4)
+                os._exit(0)
             threading.Thread(target=_close_later, daemon=True).start()
         return res

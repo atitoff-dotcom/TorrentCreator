@@ -148,6 +148,8 @@ export class ReleaseManager {
     this.infoFileInput = document.getElementById('infoFileUrl');
     this.infoFileBtn = document.getElementById('uploadInfoFileBtn');
     this.infoFileStatus = document.getElementById('infoFileStatus');
+    this.autofillBrowserBtn = document.getElementById('autofillBrowserBtn');
+    this.autofillBrowserBtnText = document.getElementById('autofillBrowserBtnText');
     this.publishMainBtn = document.getElementById('publishMainBtn');
     this.publishMainBtnText = document.getElementById('publishMainBtnText');
     this.currentTrackerName = document.getElementById('currentTrackerName');
@@ -158,15 +160,41 @@ export class ReleaseManager {
 
   updateTargetTracker(tracker) {
     this.defaultTracker = tracker || 'kinozal';
+    const isRu = this.defaultTracker === 'rutracker';
+    if (this.autofillBrowserBtnText) {
+      this.autofillBrowserBtnText.textContent = isRu
+        ? 'Заполнить в открытом окне RuTracker'
+        : 'Заполнить в открытом окне Кинозала';
+    }
     if (this.publishMainBtnText) {
       this.publishMainBtnText.textContent = 'Сформировать PHPBB (вкладка Вывод)';
     }
     if (this.currentTrackerName) {
-      this.currentTrackerName.textContent = this.defaultTracker === 'rutracker' ? 'RuTracker' : 'Кинозал';
+      this.currentTrackerName.textContent = isRu ? 'RuTracker' : 'Кинозал';
     }
   }
 
   bindEvents() {
+    if (this.autofillBrowserBtn) {
+      this.autofillBrowserBtn.addEventListener('click', () => {
+        if (this.defaultTracker === 'rutracker') {
+          this.handlePublishRuTracker();
+        } else {
+          this.handlePublishKinozal();
+        }
+      });
+    }
+    const outputAutofillBtn = document.getElementById('outputAutofillBtn');
+    if (outputAutofillBtn) {
+      outputAutofillBtn.addEventListener('click', () => {
+        const activeSub = document.querySelector('.output-subtab-btn.active')?.dataset.outputTab || this.defaultTracker || 'kinozal';
+        if (activeSub === 'rutracker') {
+          this.handlePublishRuTracker();
+        } else {
+          this.handlePublishKinozal();
+        }
+      });
+    }
     if (this.publishMainBtn) {
       this.publishMainBtn.addEventListener('click', () => this.handleGenerateToOutputTab(true));
     }
@@ -711,8 +739,8 @@ export class ReleaseManager {
     };
     const forumId = subcatMap[this.subcatSelect?.value] || 313;
 
-    window.showStatus('Запускаем браузер и заполняем RuTracker...', 'info');
-    window.showLoader('Публикация на RuTracker...', 'Запуск браузера Chrome и заполнение темы');
+    window.showStatus('Ищем открытое окно RuTracker и заполняем поля...', 'info');
+    window.showLoader('Публикация на RuTracker...', 'Поиск открытого окна браузера и вставка текста');
     try {
       const opts = this.getReleaseOptions();
       const res = await window.pywebview.api.publish_rutracker(opts, this.state.uploadedScreenshots, forumId);
@@ -765,8 +793,8 @@ export class ReleaseManager {
   }
 
   async executeKinozalPublish(opts) {
-    window.showStatus('Запускаем браузер и заполняем поля Кинозала...', 'info');
-    window.showLoader('Публикация на Кинозале...', 'Запуск браузера Chrome и заполнение полей');
+    window.showStatus('Ищем открытое окно Кинозала и заполняем поля...', 'info');
+    window.showLoader('Публикация на Кинозале...', 'Поиск открытого окна браузера и вставка текста');
     try {
       const res = await window.pywebview.api.publish_kinozal(opts, this.state.uploadedScreenshots);
       if (res && res.error) {

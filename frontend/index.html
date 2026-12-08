@@ -241,11 +241,14 @@
             </div>
 
             <div class="publish-box">
-              <button id="publishMainBtn" class="btn btn-primary" style="width: 100%; padding: 10px 18px; font-size: 13.5px;">
+              <button id="autofillBrowserBtn" class="btn btn-primary" style="width: 100%; padding: 10px 18px; font-size: 13.5px;">
+                <span>🌐</span> <span id="autofillBrowserBtnText">Заполнить в открытом окне Кинозала</span>
+              </button>
+              <button id="publishMainBtn" class="btn btn-secondary" style="width: 100%; padding: 8px 14px; font-size: 12.5px;">
                 <span>📋</span> <span id="publishMainBtnText">Сформировать PHPBB (вкладка Вывод)</span>
               </button>
               <span id="publishTrackerHint" class="form-hint" style="text-align: center;">
-                Целевой трекер: <span id="currentTrackerName" style="color: var(--primary); font-weight: 600;">Кинозал</span> (готовые блоки появятся во вкладке «Вывод»)
+                Откройте страницу заливки на <span id="currentTrackerName" style="color: var(--primary); font-weight: 600;">Кинозал</span> в браузере, затем нажмите кнопку выше
               </span>
             </div>
           </div>
@@ -264,7 +267,10 @@
               <button type="button" class="btn output-subtab-btn" data-output-tab="rutracker">🔹 RuTracker</button>
             </div>
           </div>
-          <button type="button" id="refreshOutputBtn" class="btn btn-primary btn-sm">🔄 Обновить</button>
+          <div class="form-inline" style="gap: 8px;">
+            <button type="button" id="outputAutofillBtn" class="btn btn-primary btn-sm">🌐 Вставить в окно браузера</button>
+            <button type="button" id="refreshOutputBtn" class="btn btn-secondary btn-sm">🔄 Обновить</button>
+          </div>
         </div>
 
         <div class="card-body">

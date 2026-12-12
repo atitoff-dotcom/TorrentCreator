@@ -1,0 +1,72 @@
+server:
+  listen: ":8080"
+  read_timeout: "15s"
+  write_timeout: "30s"
+  upstream_timeout: "12s"
+  # Если задан, клиент обязан передавать заголовок X-Client-Token (или Authorization: Bearer <token>).
+  # Оставьте пустым, чтобы разрешить доступ без токена.
+  client_token: ""
+  # Секретный токен для GET /admin/stats (X-Admin-Token или Authorization: Bearer <token>).
+  # Если пустой — эндпоинт /admin/stats отключён.
+  admin_token: "change-me-admin-token"
+  # Доверять X-Forwarded-For / X-Real-IP (включите, если прокси стоит за Nginx или Caddy).
+  trust_proxy: true
+  # Опциональный DNS-over-HTTPS (DoH) для обхода подмены DNS на VPS (например, TMDB).
+  # Оставьте пустым, чтобы использовать системный DNS.
+  dns_over_https: ""
+
+rate_limit:
+  enabled: true
+  # Обычный лимит на 1 IP (запросов в секунду + burst).
+  rps: 5
+  burst: 20
+  # Отдельный строгий лимит на принудительный сброс кэша (?refresh=1 / X-Cache-Bypass: 1).
+  refresh_rps: 0.2
+  refresh_burst: 2
+
+cache:
+  db_path: "./data/cache.db"
+  # Gzip-сжатие JSON-ответов внутри SQLite (экономит ~75-80% места).
+  compress: true
+  # TTL для деталей фильмов/сериалов и staff ("0" или "forever" = вечное кэширование).
+  details_ttl: "0"
+  # TTL для поисковых запросов ("0" = вечно, или например "72h" / "7d").
+  search_ttl: "0"
+  # Разрешать клиенту принудительно обновлять запись (?refresh=1 или X-Cache-Bypass: 1).
+  allow_refresh: true
+  # Кэшировать ли пустые поисковые выдачи (false — чтобы не замораживать новинки/сбои).
+  cache_empty_search: false
+  # Если все ключи источника в cooldown или upstream упал — отдавать устаревший кэш (если есть).
+  stale_if_error: true
+
+sources:
+  tmdb:
+    enabled: true
+    base_url: "https://api.themoviedb.org/3"
+    # Можно указать сколько угодно ключей — ротация round-robin + автопереключение при 429/401.
+    api_keys:
+      - "YOUR_TMDB_KEY_1"
+      - "YOUR_TMDB_KEY_2"
+    cooldown_429: "5s"
+    cooldown_401: "24h"
+    image_proxy:
+      # Проксирование и вечный дисковый кэш постеров /tmdb-img/w500/...
+      enabled: true
+      base_url: "https://image.tmdb.org/t/p"
+      cache_dir: "./data/images"
+      max_size_mb: 1024
+
+  kp:
+    enabled: true
+    base_url: "https://kinopoiskapiunofficial.tech/api"
+    # Пул ключей Kinopoisk Unofficial API: при 402 (исчерпан дневной лимит) автоматически
+    # переключается на следующий ключ и отправляет исчерпанный в cooldown.
+    api_keys:
+      - "YOUR_KP_KEY_1"
+      - "YOUR_KP_KEY_2"
+    # Если true — при 402 ключ отдыхает до 00:05 МСК следующего дня (сброс квоты КП).
+    cooldown_402_until_midnight_msk: true
+    # Используется, если cooldown_402_until_midnight_msk: false.
+    cooldown_402: "6h"
+    cooldown_429: "5s"
+    cooldown_401: "24h"

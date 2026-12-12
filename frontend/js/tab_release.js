@@ -2,19 +2,104 @@
 import { getReleaseFormData } from './app.js';
 
 const LANG_OPTIONS = [
-  { val: "Русский", keys: ["ru", "rus", "russian"] },
-  { val: "Английский", keys: ["en", "eng", "english"] },
-  { val: "Украинский", keys: ["uk", "ukr", "ukrainian"] },
-  { val: "Французский", keys: ["fr", "fra", "fre", "french"] },
-  { val: "Немецкий", keys: ["de", "deu", "ger", "german"] },
-  { val: "Итальянский", keys: ["it", "ita", "italian"] },
-  { val: "Испанский", keys: ["es", "spa", "spanish"] },
-  { val: "Японский", keys: ["ja", "jpn", "japanese"] },
-  { val: "Корейский", keys: ["ko", "kor", "korean"] },
-  { val: "Китайский", keys: ["zh", "zho", "chi", "chinese"] },
-  { val: "Польский", keys: ["pl", "pol", "polish"] },
+  { val: "Русский", keys: ["ru", "rus", "russian", "русский"] },
+  { val: "Английский", keys: ["en", "eng", "english", "английский"] },
+  { val: "Украинский", keys: ["uk", "ukr", "ukrainian", "украинский"] },
+  { val: "Белорусский", keys: ["be", "bel", "belarusian", "белорусский"] },
+  { val: "Французский", keys: ["fr", "fra", "fre", "french", "французский"] },
+  { val: "Немецкий", keys: ["de", "deu", "ger", "german", "немецкий"] },
+  { val: "Итальянский", keys: ["it", "ita", "italian", "итальянский"] },
+  { val: "Испанский", keys: ["es", "spa", "spanish", "испанский"] },
+  { val: "Португальский", keys: ["pt", "por", "portuguese", "португальский"] },
+  { val: "Японский", keys: ["ja", "jpn", "japanese", "японский"] },
+  { val: "Корейский", keys: ["ko", "kor", "korean", "корейский"] },
+  { val: "Китайский", keys: ["zh", "zho", "chi", "cmn", "chinese", "mandarin", "китайский"] },
+  { val: "Кантонский", keys: ["yue", "zh-yue", "cantonese", "кантонский"] },
+  { val: "Польский", keys: ["pl", "pol", "polish", "польский"] },
+  { val: "Турецкий", keys: ["tr", "tur", "turkish", "турецкий"] },
+  { val: "Шведский", keys: ["sv", "swe", "swedish", "шведский"] },
+  { val: "Датский", keys: ["da", "dan", "danish", "датский"] },
+  { val: "Норвежский", keys: ["no", "nor", "nb", "nob", "nn", "nno", "norwegian", "норвежский"] },
+  { val: "Финский", keys: ["fi", "fin", "finnish", "финский"] },
+  { val: "Нидерландский", keys: ["nl", "nld", "dut", "dutch", "нидерландский", "голландский"] },
+  { val: "Чешский", keys: ["cs", "ces", "cze", "czech", "чешский"] },
+  { val: "Венгерский", keys: ["hu", "hun", "hungarian", "венгерский"] },
+  { val: "Румынский", keys: ["ro", "ron", "rum", "romanian", "румынский"] },
+  { val: "Греческий", keys: ["el", "ell", "gre", "greek", "греческий"] },
+  { val: "Хинди", keys: ["hi", "hin", "hindi", "хинди"] },
+  { val: "Арабский", keys: ["ar", "ara", "arabic", "арабский"] },
+  { val: "Иврит", keys: ["he", "heb", "iw", "hebrew", "иврит"] },
+  { val: "Тайский", keys: ["th", "tha", "thai", "тайский"] },
+  { val: "Вьетнамский", keys: ["vi", "vie", "vietnamese", "вьетнамский"] },
+  { val: "Индонезийский", keys: ["id", "ind", "indonesian", "индонезийский"] },
+  { val: "Персидский", keys: ["fa", "fas", "per", "persian", "персидский"] },
+  { val: "Казахский", keys: ["kk", "kaz", "kazakh", "казахский"] },
+  { val: "Сербский", keys: ["sr", "srp", "serbian", "сербский"] },
+  { val: "Хорватский", keys: ["hr", "hrv", "croatian", "хорватский"] },
+  { val: "Болгарский", keys: ["bg", "bul", "bulgarian", "болгарский"] },
+  { val: "Словацкий", keys: ["sk", "slk", "slo", "slovak", "словацкий"] },
+  { val: "Эстонский", keys: ["et", "est", "estonian", "эстонский"] },
+  { val: "Латышский", keys: ["lv", "lav", "latvian", "латышский"] },
+  { val: "Литовский", keys: ["lt", "lit", "lithuanian", "литовский"] },
+  { val: "Грузинский", keys: ["ka", "kat", "geo", "georgian", "грузинский"] },
+  { val: "Армянский", keys: ["hy", "hye", "arm", "armenian", "армянский"] },
+  { val: "Мультиязычный", keys: ["mul", "multiple", "мультиязычный"] },
   { val: "Другой", keys: [] }
 ];
+
+function detectLanguageFromTrack(rawLangValue, title = '', fallbackWhenUnd = 'Русский') {
+  const rawLang = (rawLangValue || '').trim().toLowerCase().replace(/_/g, '-');
+
+  if (rawLang && rawLang !== 'und' && rawLang !== 'none') {
+    // 1. Точное совпадение (например, yue, mul, zh-yue, en, ru)
+    for (const opt of LANG_OPTIONS) {
+      if (opt.keys.includes(rawLang)) {
+        return opt.val;
+      }
+    }
+    // 2. Совпадение по базовому субтегу BCP-47 (например, en-us -> en, yue-hant -> yue, zh-hans -> zh)
+    const baseLang = rawLang.split('-')[0];
+    if (baseLang && baseLang !== rawLang) {
+      for (const opt of LANG_OPTIONS) {
+        if (opt.keys.includes(baseLang)) {
+          return opt.val;
+        }
+      }
+    }
+    // Известный, но отсутствующий в списке код языка — не подменять на «Русский»
+    return 'Другой';
+  }
+
+  // Если язык не указан (und), пробуем определить по названию дорожки
+  const titleLower = (title || '').toLowerCase();
+  if (titleLower) {
+    const titleHints = [
+      { val: 'Кантонский', re: /(?:^|[^a-zа-яё])(cantonese|кантонск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Китайский', re: /(?:^|[^a-zа-яё])(mandarin|chinese|китайск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Английский', re: /(?:^|[^a-zа-яё])(english|английск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Японский', re: /(?:^|[^a-zа-яё])(japanese|японск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Корейский', re: /(?:^|[^a-zа-яё])(korean|корейск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Французский', re: /(?:^|[^a-zа-яё])(french|французск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Немецкий', re: /(?:^|[^a-zа-яё])(german|немецк[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Итальянский', re: /(?:^|[^a-zа-яё])(italian|итальянск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Испанский', re: /(?:^|[^a-zа-яё])(spanish|испанск[а-яё]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Украинский', re: /(?:^|[^a-zа-яё])(ukrainian|украинск[а-яё]*|українськ[а-яёіїєґ]*)(?:$|[^a-zа-яё])/i },
+      { val: 'Русский', re: /(?:^|[^a-zа-яё])(russian|русск[а-яё]*)(?:$|[^a-zа-яё])/i }
+    ];
+    for (const hint of titleHints) {
+      if (hint.re.test(titleLower)) {
+        return hint.val;
+      }
+    }
+  }
+
+  return fallbackWhenUnd;
+}
+
+function hasWordToken(text, words) {
+  const escaped = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return new RegExp(`(?:^|[^a-zа-яё0-9])(${escaped})(?:$|[^a-zа-яё0-9])`, 'i').test(text);
+}
 
 const TYPE_OPTIONS = [
   { val: "dub", label: "Дублированный [ДБ]" },
@@ -104,9 +189,9 @@ export class ReleaseManager {
     if (this.audioContainer && this.audioTracksData.length > 0) {
       const rows = this.audioContainer.querySelectorAll('.audio-track-item');
       rows.forEach((row, idx) => {
-        const langSelect = row.querySelector('.track-lang-select');
-        const typeSelect = row.querySelector('.track-type-select');
-        const descInput = row.querySelector('.track-desc-input');
+        const langSelect = row.querySelector('.track-lang');
+        const typeSelect = row.querySelector('.track-type');
+        const descInput = row.querySelector('.track-desc');
         if (!langSelect || !typeSelect || !descInput) return;
 
         const currentLang = langSelect.value;
@@ -365,17 +450,7 @@ export class ReleaseManager {
   }
 
   createTrackRow(track, idx) {
-    const rawLang = (track.language || 'und').toLowerCase();
-    let detectedLang = 'Русский';
-    for (const opt of LANG_OPTIONS) {
-      if (opt.keys.includes(rawLang)) {
-        detectedLang = opt.val;
-        break;
-      }
-    }
-    if (rawLang === 'und' || (!detectedLang && idx === 0)) {
-      detectedLang = 'Русский';
-    }
+    const detectedLang = detectLanguageFromTrack(track.language, track.title, 'Русский');
 
     // Проверка, является ли фильм отечественным
     const meta = (typeof getReleaseFormData === 'function' ? getReleaseFormData() : null) || this.state.metaData || {};
@@ -393,21 +468,21 @@ export class ReleaseManager {
       detectedType = 'funny';
     } else if (isDomestic) {
       detectedType = 'ru'; // Для отечественного фильма русская дорожка - оригинал
-    } else if (/\b(dub|дб)\b/i.test(title) || title.includes('дубл')) {
+    } else if (hasWordToken(title, ['dub', 'дб']) || title.includes('дубл')) {
       detectedType = 'dub';
-    } else if (/\b(mvo|пм)\b/i.test(title) || (title.includes('проф') && title.includes('многоголос'))) {
+    } else if (hasWordToken(title, ['mvo', 'пм']) || (title.includes('проф') && title.includes('многоголос'))) {
       detectedType = 'mvo';
-    } else if (/\b(dvo|пд)\b/i.test(title) || title.includes('двухголос')) {
+    } else if (hasWordToken(title, ['dvo', 'пд']) || title.includes('двухголос')) {
       detectedType = 'dvo';
-    } else if (/\b(pvo|по)\b/i.test(title) || title.includes('одноголос')) {
+    } else if (hasWordToken(title, ['pvo', 'по']) || title.includes('одноголос')) {
       detectedType = 'pvo';
-    } else if (/\b(avo|ап)\b/i.test(title) || title.includes('автор') || title.includes('гаврилов') || title.includes('живов') || title.includes('володарский') || title.includes('сербин') || title.includes('михалев') || title.includes('карцев')) {
+    } else if (hasWordToken(title, ['avo', 'ап']) || title.includes('автор') || title.includes('гаврилов') || title.includes('живов') || title.includes('володарский') || title.includes('сербин') || title.includes('михалев') || title.includes('карцев')) {
       detectedType = 'avo';
-    } else if (/\b(lmvo|лм)\b/i.test(title) || (title.includes('любитель') && title.includes('многоголос'))) {
+    } else if (hasWordToken(title, ['lmvo', 'лм']) || (title.includes('любитель') && title.includes('многоголос'))) {
       detectedType = 'lmvo';
-    } else if (/\b(ldvo|лд)\b/i.test(title) || (title.includes('любитель') && title.includes('двухголос'))) {
+    } else if (hasWordToken(title, ['ldvo', 'лд']) || (title.includes('любитель') && title.includes('двухголос'))) {
       detectedType = 'ldvo';
-    } else if (/\b(lvo|ло)\b/i.test(title) || (title.includes('любитель') && title.includes('одноголос'))) {
+    } else if (hasWordToken(title, ['lvo', 'ло']) || (title.includes('любитель') && title.includes('одноголос'))) {
       detectedType = 'lvo';
     } else if (title.includes('многоголос')) {
       detectedType = 'mvo';
@@ -434,7 +509,7 @@ export class ReleaseManager {
       s = s.replace(/\b\d+\s*ch\b[\s,]*/gi, '');
       s = s.replace(/\b\d+\s*kbps\b[\s,]*/gi, '');
       s = s.replace(/\b\d+\s*k?hz\b[\s,]*/gi, '');
-      s = s.replace(/(двухголос\w*|одноголос\w*|многоголос\w*|дублирован\w*|профессиональн\w*|любительск\w*|авторск\w*|закадров\w*|голос\w*|перевод\w*|озвучк\w*|запись с\w*)[\s,:]*/gi, '');
+      s = s.replace(/(?:^|(?<=[\s,(:;\-–—]))(двухголос[а-яё]*|одноголос[а-яё]*|многоголос[а-яё]*|дублирован[а-яё]*|дубляж[а-яё]*|профессиональн[а-яё]*|проф\.|любительск[а-яё]*|авторск[а-яё]*|закадров[а-яё]*|голос[а-яё]*|перевод[а-яё]*|озвучк[а-яё]*|запись\s+с(?=\s|$))[\s,:]*/gi, '');
       s = s.replace(/^[(),.\s\-–—:]+|[(),.\s\-–—:]+$/g, '').trim();
       if (!s || genericTags.includes(s.toLowerCase())) return '';
       return s;
@@ -567,17 +642,8 @@ export class ReleaseManager {
   }
 
   createSubtitleRow(sub, idx) {
-    const rawLang = (sub.language || 'und').toLowerCase();
-    let detectedLang = 'Русский';
-    for (const opt of LANG_OPTIONS) {
-      if (opt.keys.includes(rawLang)) {
-        detectedLang = opt.val;
-        break;
-      }
-    }
-    if (rawLang === 'und') {
-      detectedLang = idx === 0 ? 'Русский' : (idx === 1 ? 'Русский' : 'Английский');
-    }
+    const fallbackSubLang = idx === 0 ? 'Русский' : (idx === 1 ? 'Русский' : 'Английский');
+    const detectedLang = detectLanguageFromTrack(sub.language, sub.title, fallbackSubLang);
 
     const titleLower = (sub.title || '').toLowerCase();
     let detectedType = 'full';

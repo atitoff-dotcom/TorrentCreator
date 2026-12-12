@@ -99,11 +99,11 @@ class AppAPI:
                 return {"results": [], "no_keys": False}
 
             self.meta_fetcher.reload_config()
-            kp_key = (self.meta_fetcher.config.get("kinopoisk_api_key") or "").strip()
-            tmdb_key = (self.meta_fetcher.config.get("tmdb_api_key") or "").strip()
+            has_kp = self.meta_fetcher.has_kinopoisk_access()
+            has_tmdb = self.meta_fetcher.has_tmdb_access()
 
-            # Если пользователь не настроил ни один из ключей поисковых систем
-            if not kp_key and not tmdb_key:
+            # Если прокси отключён и пользователь не настроил ни один из ключей поисковых систем
+            if not has_kp and not has_tmdb:
                 return {"results": [], "no_keys": True}
 
             # Если строка состоит только из цифр (номер файла/диска вроде 00034, 01) - не ищем онлайн
@@ -131,13 +131,13 @@ class AppAPI:
                         "no_keys": False
                     }
 
-            # 2. Если есть ключ Кинопоиска — ищем в первую очередь на Кинопоиске!
-            if kp_key:
+            # 2. Если доступен Кинопоиск (через прокси или свой ключ) — ищем в первую очередь на Кинопоиске!
+            if has_kp:
                 kp_results = self.meta_fetcher.search_kinopoisk(clean_q)
                 results.extend(kp_results)
 
             # 3. Затем дополняем результатами TMDb
-            if tmdb_key:
+            if has_tmdb:
                 tmdb_results = self.meta_fetcher.search_tmdb(clean_q, year)
                 results.extend(tmdb_results)
 

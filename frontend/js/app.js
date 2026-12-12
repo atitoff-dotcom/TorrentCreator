@@ -632,14 +632,31 @@ function initSettings() {
     }
   };
 
+  const syncMetaProxyFields = () => {
+    const useProxyEl = document.getElementById('settingUseMetaProxy');
+    const urlGroup = document.getElementById('metaProxyUrlGroup');
+    const customGroup = document.getElementById('customApiKeysGroup');
+    if (!useProxyEl) return;
+    const enabled = useProxyEl.checked;
+    if (urlGroup) urlGroup.style.display = enabled ? '' : 'none';
+    if (customGroup) customGroup.style.opacity = enabled ? '0.55' : '1';
+  };
+
+  document.getElementById('settingUseMetaProxy')?.addEventListener('change', syncMetaProxyFields);
+
   // Загрузка настроек из бэкенда
   const loadSettings = async () => {
     if (window.pywebview && window.pywebview.api && window.pywebview.api.get_config) {
       const cfg = await window.pywebview.api.get_config();
       if (cfg) {
+        const useProxyEl = document.getElementById('settingUseMetaProxy');
+        if (useProxyEl) useProxyEl.checked = cfg.use_meta_proxy !== false;
+        const proxyUrlEl = document.getElementById('settingMetaProxyUrl');
+        if (proxyUrlEl) proxyUrlEl.value = cfg.meta_proxy_url || 'https://agrita.ru';
+        syncMetaProxyFields();
         if (cfg.kinopoisk_api_key) document.getElementById('settingKinopoiskKey').value = cfg.kinopoisk_api_key;
         if (cfg.tmdb_api_key) document.getElementById('settingTmdbKey').value = cfg.tmdb_api_key;
-      if (cfg.tmdb_proxy && document.getElementById('settingTmdbProxy')) document.getElementById('settingTmdbProxy').value = cfg.tmdb_proxy;
+        if (cfg.tmdb_proxy && document.getElementById('settingTmdbProxy')) document.getElementById('settingTmdbProxy').value = cfg.tmdb_proxy;
         if (cfg.image_host) document.getElementById('settingImageHost').value = cfg.image_host;
         if (cfg.default_tracker && defaultTrackerSelect) {
           defaultTrackerSelect.value = cfg.default_tracker;
@@ -685,7 +702,11 @@ function initSettings() {
 
   if (saveBtn) {
     saveBtn.addEventListener('click', async () => {
+      const useProxyEl = document.getElementById('settingUseMetaProxy');
+      const proxyUrlEl = document.getElementById('settingMetaProxyUrl');
       const config = {
+        use_meta_proxy: useProxyEl ? useProxyEl.checked : true,
+        meta_proxy_url: proxyUrlEl ? (proxyUrlEl.value.trim() || 'https://agrita.ru') : 'https://agrita.ru',
         kinopoisk_api_key: document.getElementById('settingKinopoiskKey').value,
         tmdb_api_key: document.getElementById('settingTmdbKey').value,
         tmdb_proxy: document.getElementById('settingTmdbProxy') ? document.getElementById('settingTmdbProxy').value.trim() : '',

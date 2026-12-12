@@ -31,8 +31,12 @@ CONFIG_PATH = get_config_path()
 
 DEFAULT_CONFIG = {
     "theme": "dark",
+    "use_meta_proxy": True,
+    "meta_proxy_url": "https://agrita.ru",
+    "meta_proxy_token": "",
     "kinopoisk_api_key": "",
     "tmdb_api_key": "",
+    "tmdb_proxy": "",
     "screenshots_count": 12,
     "screenshots_release_count": 4,
     "image_host": "fastpic",

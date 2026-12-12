@@ -392,28 +392,45 @@
             <div class="card-header"><span>🔑 API-ключи и сеть</span></div>
             <div class="card-body">
               <div class="form-group">
-                <label class="form-label">API-ключ Kinopoisk Unofficial</label>
-                <input type="password" id="settingKinopoiskKey" class="form-control" placeholder="Токен Kinopoisk API...">
+                <label class="form-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="settingUseMetaProxy" checked>
+                  <span>Использовать встроенный кэширующий прокси (agrita.ru)</span>
+                </label>
                 <div class="form-hint">
-                  Получить бесплатно на <a class="ext-link" data-url="https://kinopoiskapiunofficial.tech/">kinopoiskapiunofficial.tech</a>
+                  Работает из коробки без своих API-ключей (Кинопоиск, TMDb и постеры). Снимите галочку, чтобы использовать собственные ключи ниже.
                 </div>
               </div>
 
-              <div class="form-group">
-                <label class="form-label">API-ключ TMDb (The Movie Database)</label>
-                <input type="password" id="settingTmdbKey" class="form-control" placeholder="API ключ TMDb...">
-                <div class="form-hint">
-                  Регистрация на <a class="ext-link" data-url="https://www.themoviedb.org/signup">themoviedb.org</a> → <a class="ext-link" data-url="https://www.themoviedb.org/settings/api">Настройки API</a>
-                </div>
-                <button id="copyTmdbDescBtn" type="button" class="btn btn-secondary btn-xs" style="margin-top: 6px;">
-                  📋 Скопировать безопасное описание для TMDb
-                </button>
+              <div class="form-group" id="metaProxyUrlGroup">
+                <label class="form-label">Адрес сервера метаданных</label>
+                <input type="text" id="settingMetaProxyUrl" class="form-control" value="https://agrita.ru" placeholder="https://agrita.ru">
               </div>
 
-              <div class="form-group">
-                <label class="form-label">Прокси или зеркало для TMDb (опционально)</label>
-                <input type="text" id="settingTmdbProxy" class="form-control" placeholder="http://127.0.0.1:7890 или socks5h://127.0.0.1:1080">
-                <div class="form-hint">Локальный HTTP/SOCKS5-прокси или адрес зеркала (Cloudflare Worker)</div>
+              <div id="customApiKeysGroup">
+                <div class="form-group">
+                  <label class="form-label">API-ключ Kinopoisk Unofficial (свой)</label>
+                  <input type="password" id="settingKinopoiskKey" class="form-control" placeholder="Токен Kinopoisk API...">
+                  <div class="form-hint">
+                    Получить бесплатно на <a class="ext-link" data-url="https://kinopoiskapiunofficial.tech/">kinopoiskapiunofficial.tech</a>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">API-ключ TMDb (свой)</label>
+                  <input type="password" id="settingTmdbKey" class="form-control" placeholder="API ключ TMDb...">
+                  <div class="form-hint">
+                    Регистрация на <a class="ext-link" data-url="https://www.themoviedb.org/signup">themoviedb.org</a> → <a class="ext-link" data-url="https://www.themoviedb.org/settings/api">Настройки API</a>
+                  </div>
+                  <button id="copyTmdbDescBtn" type="button" class="btn btn-secondary btn-xs" style="margin-top: 6px;">
+                    📋 Скопировать безопасное описание для TMDb
+                  </button>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Прокси или зеркало для TMDb (опционально)</label>
+                  <input type="text" id="settingTmdbProxy" class="form-control" placeholder="http://127.0.0.1:7890 или socks5h://127.0.0.1:1080">
+                  <div class="form-hint">Локальный HTTP/SOCKS5-прокси или адрес зеркала (Cloudflare Worker) при работе со своим ключом TMDb</div>
+                </div>
               </div>
             </div>
           </div>

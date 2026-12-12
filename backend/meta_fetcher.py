@@ -8,6 +8,7 @@ TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 TMDB_IMAGE_ORIGINAL = "https://image.tmdb.org/t/p/original"
 
 KP_UNOFFICIAL_BASE_URL = "https://kinopoiskapiunofficial.tech/api"
+DEFAULT_META_PROXY_URL = "https://agrita.ru"
 
 def clean_title_from_filename(filename: str) -> dict:
     """Очищает имя файла от служебных тегов рипов, извлекая вероятное название, год и сезон"""
@@ -55,10 +56,65 @@ class MetaFetcher:
         self.config = load_config()
         self._tmdb_unreachable = False
 
+    def _meta_proxy_base(self) -> str:
+        raw = (self.config.get("meta_proxy_url") or DEFAULT_META_PROXY_URL).strip().rstrip("/")
+        if raw and "://" not in raw:
+            raw = f"https://{raw}"
+        return raw
+
+    def _use_meta_proxy(self) -> bool:
+        return bool(self.config.get("use_meta_proxy", True)) and bool(self._meta_proxy_base())
+
+    def _meta_proxy_headers(self) -> dict:
+        token = (self.config.get("meta_proxy_token") or "").strip()
+        return {"X-Client-Token": token} if token else {}
+
+    def has_tmdb_access(self) -> bool:
+        return self._use_meta_proxy() or bool((self.config.get("tmdb_api_key") or "").strip())
+
+    def has_kinopoisk_access(self) -> bool:
+        return self._use_meta_proxy() or bool((self.config.get("kinopoisk_api_key") or "").strip())
+
+    def _tmdb_image_base(self) -> str:
+        if self._use_meta_proxy():
+            return f"{self._meta_proxy_base()}/tmdb-img/w500"
+        return TMDB_IMAGE_BASE
+
+    def _kp_get(self, path: str, params: dict = None, timeout: int = 10):
+        """Выполняет GET-запрос к Кинопоиску через meta-proxy (по умолчанию) или напрямую по своему ключу."""
+        clean_path = path.lstrip("/")
+        if self._use_meta_proxy():
+            url = f"{self._meta_proxy_base()}/kp/{clean_path}"
+            headers = {"Content-Type": "application/json", **self._meta_proxy_headers()}
+            return requests.get(url, headers=headers, params=params, timeout=timeout)
+
+        api_key = (self.config.get("kinopoisk_api_key") or "").strip()
+        if not api_key:
+            return None
+        headers = {
+            "X-API-KEY": api_key,
+            "Content-Type": "application/json"
+        }
+        return requests.get(f"{KP_UNOFFICIAL_BASE_URL}/{clean_path}", headers=headers, params=params, timeout=timeout)
+
     def _tmdb_get(self, path: str, params: dict, timeout: int = 5):
-        """Выполняет GET-запрос к TMDb с поддержкой HTTP/SOCKS прокси или зеркала/Worker URL."""
+        """Выполняет GET-запрос к TMDb через meta-proxy (по умолчанию) или напрямую с поддержкой HTTP/SOCKS/зеркала."""
         if self._tmdb_unreachable:
             return None
+
+        clean_path = path.lstrip("/")
+        req_params = dict(params or {})
+
+        if self._use_meta_proxy():
+            req_params.pop("api_key", None)
+            url = f"{self._meta_proxy_base()}/tmdb/{clean_path}"
+            try:
+                return requests.get(url, params=req_params, headers=self._meta_proxy_headers(), timeout=timeout)
+            except requests.exceptions.RequestException as e:
+                self._tmdb_unreachable = True
+                print(f"TMDb proxy unreachable ({url}): {e}")
+                return None
+
         proxy_cfg = (self.config.get("tmdb_proxy") or "").strip()
         base_url = TMDB_BASE_URL
         proxies = None
@@ -79,9 +135,9 @@ class MetaFetcher:
                     proxy_cfg = "socks5h://" + proxy_cfg[len("socks5://"):]
                 proxies = {"http": proxy_cfg, "https": proxy_cfg}
 
-        url = f"{base_url}/{path.lstrip('/')}"
+        url = f"{base_url}/{clean_path}"
         try:
-            return requests.get(url, params=params, proxies=proxies, timeout=timeout)
+            return requests.get(url, params=req_params, proxies=proxies, timeout=timeout)
         except requests.exceptions.InvalidSchema as e:
             self._tmdb_unreachable = True
             print(f"TMDb proxy schema error (установите PySocks для SOCKS5): {e}")
@@ -93,19 +149,21 @@ class MetaFetcher:
 
     # --- TMDb Интеграция ---
     def search_tmdb(self, query: str, year: str = None) -> list:
-        api_key = (self.config.get("tmdb_api_key") or "").strip()
-        if not api_key or not query or (query.isdigit() and len(query) <= 5):
+        if not self.has_tmdb_access() or not query or (query.isdigit() and len(query) <= 5):
             return []
 
+        api_key = (self.config.get("tmdb_api_key") or "").strip()
         params = {
-            "api_key": api_key,
             "query": query,
             "language": "ru-RU",
             "include_adult": "false"
         }
+        if not self._use_meta_proxy():
+            params["api_key"] = api_key
         if year:
             params["year"] = year
 
+        img_base = self._tmdb_image_base()
         try:
             resp = self._tmdb_get("search/multi", params=params, timeout=5)
             if not resp:
@@ -132,7 +190,7 @@ class MetaFetcher:
                         "title_ru": title,
                         "title_orig": orig_title,
                         "year": item_year,
-                        "poster_url": f"{TMDB_IMAGE_BASE}{poster_path}" if poster_path else None,
+                        "poster_url": f"{img_base}{poster_path}" if poster_path else None,
                         "overview": item.get("overview", "")
                     })
                 return results
@@ -141,16 +199,17 @@ class MetaFetcher:
         return []
 
     def get_tmdb_details(self, tmdb_id: int, is_series: bool = False) -> dict:
-        api_key = (self.config.get("tmdb_api_key") or "").strip()
-        if not api_key:
+        if not self.has_tmdb_access():
             return {}
 
+        api_key = (self.config.get("tmdb_api_key") or "").strip()
         endpoint = f"tv/{tmdb_id}" if is_series else f"movie/{tmdb_id}"
         params = {
-            "api_key": api_key,
             "language": "ru-RU",
             "append_to_response": "credits,external_ids,images"
         }
+        if not self._use_meta_proxy():
+            params["api_key"] = api_key
 
         try:
             resp = self._tmdb_get(endpoint, params=params, timeout=8)
@@ -187,14 +246,15 @@ class MetaFetcher:
             imdb_id = ext_ids.get("imdb_id")
 
             # Постеры
+            img_base = self._tmdb_image_base()
             poster_path = data.get("poster_path")
-            poster_url = f"{TMDB_IMAGE_BASE}{poster_path}" if poster_path else None
+            poster_url = f"{img_base}{poster_path}" if poster_path else None
             posters = []
             images = data.get("images", {})
             for img in images.get("posters", [])[:6]:
                 p_path = img.get("file_path")
                 if p_path:
-                    posters.append(f"{TMDB_IMAGE_BASE}{p_path}")
+                    posters.append(f"{img_base}{p_path}")
 
             vote_avg = data.get("vote_average")
             imdb_rating_val = f"{round(vote_avg, 1)}" if vote_avg else None
@@ -239,17 +299,12 @@ class MetaFetcher:
 
     def find_kinopoisk_by_imdb(self, imdb_id: str) -> dict:
         """Ищет фильм в Кинопоиске по IMDb ID для связки ID"""
-        api_key = (self.config.get("kinopoisk_api_key") or "").strip()
-        if not api_key or not imdb_id:
+        if not self.has_kinopoisk_access() or not imdb_id:
             return {}
 
-        headers = {
-            "X-API-KEY": api_key,
-            "Content-Type": "application/json"
-        }
         try:
-            resp = requests.get(f"{KP_UNOFFICIAL_BASE_URL}/v2.2/films?imdbId={imdb_id}", headers=headers, timeout=10)
-            if resp.status_code == 200:
+            resp = self._kp_get("v2.2/films", params={"imdbId": imdb_id}, timeout=10)
+            if resp and resp.status_code == 200:
                 items = resp.json().get("items", [])
                 if items:
                     it = items[0]
@@ -265,20 +320,14 @@ class MetaFetcher:
 
     # --- Кинопоиск Unofficial API Интеграция ---
     def search_kinopoisk(self, query: str) -> list:
-        api_key = (self.config.get("kinopoisk_api_key") or "").strip()
-        if not api_key or not query or (query.isdigit() and len(query) <= 5):
+        if not self.has_kinopoisk_access() or not query or (query.isdigit() and len(query) <= 5):
             return []
-
-        headers = {
-            "X-API-KEY": api_key,
-            "Content-Type": "application/json"
-        }
 
         # 1. Сначала пробуем v2.2/films?keyword=...
         try:
             params = {"keyword": query, "page": 1}
-            resp = requests.get(f"{KP_UNOFFICIAL_BASE_URL}/v2.2/films", headers=headers, params=params, timeout=4)
-            if resp.status_code == 200:
+            resp = self._kp_get("v2.2/films", params=params, timeout=4)
+            if resp and resp.status_code == 200:
                 data = resp.json()
                 results = []
                 for item in data.get("items", []):
@@ -307,8 +356,8 @@ class MetaFetcher:
         # 2. Fallback на v2.1/films/search-by-keyword
         try:
             params = {"keyword": query, "page": 1}
-            resp = requests.get(f"{KP_UNOFFICIAL_BASE_URL}/v2.1/films/search-by-keyword", headers=headers, params=params, timeout=4)
-            if resp.status_code == 200:
+            resp = self._kp_get("v2.1/films/search-by-keyword", params=params, timeout=4)
+            if resp and resp.status_code == 200:
                 data = resp.json()
                 results = []
                 for item in data.get("films", []):
@@ -329,27 +378,21 @@ class MetaFetcher:
         return []
 
     def get_kinopoisk_details(self, film_id: int) -> dict:
-        api_key = (self.config.get("kinopoisk_api_key") or "").strip()
-        if not api_key:
+        if not self.has_kinopoisk_access():
             return {}
-
-        headers = {
-            "X-API-KEY": api_key,
-            "Content-Type": "application/json"
-        }
 
         try:
             # Основные данные о фильме
-            resp = requests.get(f"{KP_UNOFFICIAL_BASE_URL}/v2.2/films/{film_id}", headers=headers, timeout=12)
-            if resp.status_code != 200:
+            resp = self._kp_get(f"v2.2/films/{film_id}", timeout=12)
+            if not resp or resp.status_code != 200:
                 return {}
             data = resp.json()
 
             # Создатели (режиссеры, актеры)
-            staff_resp = requests.get(f"{KP_UNOFFICIAL_BASE_URL}/v1/staff?filmId={film_id}", headers=headers, timeout=12)
+            staff_resp = self._kp_get("v1/staff", params={"filmId": film_id}, timeout=12)
             directors = []
             actors = []
-            if staff_resp.status_code == 200:
+            if staff_resp and staff_resp.status_code == 200:
                 for person in staff_resp.json():
                     role = person.get("professionKey")
                     name = person.get("nameRu") or person.get("nameEn")
@@ -416,13 +459,14 @@ class MetaFetcher:
 
     def get_tmdb_companies_by_imdb(self, imdb_id: str) -> str:
         """Получает названия кинокомпаний из TMDb по IMDb ID"""
-        tmdb_key = (self.config.get("tmdb_api_key") or "").strip()
-        if not tmdb_key or not imdb_id:
+        if not self.has_tmdb_access() or not imdb_id:
             return ""
+        tmdb_key = (self.config.get("tmdb_api_key") or "").strip()
+        base_params = {} if self._use_meta_proxy() else {"api_key": tmdb_key}
         try:
             resp = self._tmdb_get(
                 f"find/{imdb_id}",
-                params={"api_key": tmdb_key, "external_source": "imdb_id"},
+                params={**base_params, "external_source": "imdb_id"},
                 timeout=4
             )
             if not resp:
@@ -436,20 +480,20 @@ class MetaFetcher:
                 tmdb_id = movie_res[0].get("id")
                 det_resp = self._tmdb_get(
                     f"movie/{tmdb_id}",
-                    params={"api_key": tmdb_key},
+                    params=base_params,
                     timeout=4
                 )
-                if det_resp.status_code == 200:
+                if det_resp and det_resp.status_code == 200:
                     companies = [c.get("name") for c in det_resp.json().get("production_companies", []) if c.get("name")]
                     return ", ".join(companies[:4])
             elif tv_res:
                 tv_id = tv_res[0].get("id")
                 det_resp = self._tmdb_get(
                     f"tv/{tv_id}",
-                    params={"api_key": tmdb_key},
+                    params=base_params,
                     timeout=4
                 )
-                if det_resp.status_code == 200:
+                if det_resp and det_resp.status_code == 200:
                     networks = [n.get("name") for n in det_resp.json().get("networks", []) if n.get("name")]
                     companies = [c.get("name") for c in det_resp.json().get("production_companies", []) if c.get("name")]
                     all_c = networks + [c for c in companies if c not in networks]

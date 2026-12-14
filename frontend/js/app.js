@@ -600,7 +600,6 @@ function initSettings() {
   const ffmpegBadge = document.getElementById('ffmpegStatusBadge');
   const ffmpegPathInput = document.getElementById('settingFfmpegPath');
   const ffmpegVerText = document.getElementById('ffmpegVersionText');
-  const defaultTrackerSelect = document.getElementById('settingDefaultTracker');
 
   const updateFfmpegUI = (status) => {
     if (!status) return;
@@ -634,11 +633,9 @@ function initSettings() {
 
   const syncMetaProxyFields = () => {
     const useProxyEl = document.getElementById('settingUseMetaProxy');
-    const urlGroup = document.getElementById('metaProxyUrlGroup');
     const customGroup = document.getElementById('customApiKeysGroup');
     if (!useProxyEl) return;
     const enabled = useProxyEl.checked;
-    if (urlGroup) urlGroup.style.display = enabled ? '' : 'none';
     if (customGroup) customGroup.style.opacity = enabled ? '0.55' : '1';
   };
 
@@ -651,17 +648,11 @@ function initSettings() {
       if (cfg) {
         const useProxyEl = document.getElementById('settingUseMetaProxy');
         if (useProxyEl) useProxyEl.checked = cfg.use_meta_proxy !== false;
-        const proxyUrlEl = document.getElementById('settingMetaProxyUrl');
-        if (proxyUrlEl) proxyUrlEl.value = cfg.meta_proxy_url || 'https://agrita.ru';
         syncMetaProxyFields();
         if (cfg.kinopoisk_api_key) document.getElementById('settingKinopoiskKey').value = cfg.kinopoisk_api_key;
         if (cfg.tmdb_api_key) document.getElementById('settingTmdbKey').value = cfg.tmdb_api_key;
         if (cfg.tmdb_proxy && document.getElementById('settingTmdbProxy')) document.getElementById('settingTmdbProxy').value = cfg.tmdb_proxy;
         if (cfg.image_host) document.getElementById('settingImageHost').value = cfg.image_host;
-        if (cfg.default_tracker && defaultTrackerSelect) {
-          defaultTrackerSelect.value = cfg.default_tracker;
-          if (window.updateDefaultTracker) window.updateDefaultTracker(cfg.default_tracker);
-        }
       }
     }
 
@@ -675,12 +666,6 @@ function initSettings() {
   // Слушаем готовность pywebview
   window.addEventListener('pywebviewready', loadSettings);
   setTimeout(loadSettings, 500);
-
-  if (defaultTrackerSelect) {
-    defaultTrackerSelect.addEventListener('change', () => {
-      if (window.updateDefaultTracker) window.updateDefaultTracker(defaultTrackerSelect.value);
-    });
-  }
 
   if (browseFfmpegBtn) {
     browseFfmpegBtn.addEventListener('click', async () => {
@@ -703,18 +688,14 @@ function initSettings() {
   if (saveBtn) {
     saveBtn.addEventListener('click', async () => {
       const useProxyEl = document.getElementById('settingUseMetaProxy');
-      const proxyUrlEl = document.getElementById('settingMetaProxyUrl');
       const config = {
         use_meta_proxy: useProxyEl ? useProxyEl.checked : true,
-        meta_proxy_url: proxyUrlEl ? (proxyUrlEl.value.trim() || 'https://agrita.ru') : 'https://agrita.ru',
         kinopoisk_api_key: document.getElementById('settingKinopoiskKey').value,
         tmdb_api_key: document.getElementById('settingTmdbKey').value,
         tmdb_proxy: document.getElementById('settingTmdbProxy') ? document.getElementById('settingTmdbProxy').value.trim() : '',
         image_host: document.getElementById('settingImageHost').value,
-        default_tracker: defaultTrackerSelect ? defaultTrackerSelect.value : 'kinozal'
+        default_tracker: 'kinozal'
       };
-
-      if (window.updateDefaultTracker) window.updateDefaultTracker(config.default_tracker);
 
       if (window.pywebview && window.pywebview.api && window.pywebview.api.save_config) {
         await window.pywebview.api.save_config(config);

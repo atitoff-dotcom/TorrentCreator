@@ -82,13 +82,16 @@ def detect_video_hdr(file_path: str) -> dict:
                 hdr_fmt = str(getattr(track, "hdr_format", "") or getattr(track, "hdr_format_commercial", "") or "").lower()
                 trc = str(getattr(track, "transfer_characteristics", "") or "").lower()
                 prim = str(getattr(track, "colour_primaries", "") or "").lower()
+                is_sdr_trc = any(x in trc for x in ("709", "601", "170m", "470", "srgb", "iec 61966"))
                 if "dolby vision" in hdr_fmt or "dvhe" in hdr_fmt or "dvh1" in hdr_fmt:
                     info["is_dovi"] = True
                     info["is_hdr"] = True
                 if "hlg" in hdr_fmt or "arib std-b67" in trc or "hlg" in trc:
                     info["is_hlg"] = True
                     info["is_hdr"] = True
-                if hdr_fmt or "pq" in trc or "2084" in trc or "bt.2020" in prim:
+                if "pq" in trc or "2084" in trc:
+                    info["is_hdr"] = True
+                elif not is_sdr_trc and (hdr_fmt or "bt.2020" in prim):
                     info["is_hdr"] = True
                 return info
     except Exception:
@@ -147,29 +150,31 @@ def get_hdr_tonemap_vf(ffmpeg_bin: str, is_hlg: bool = False) -> str:
     _TONEMAP_FILTER_CACHE[cache_key] = vf
     return vf
 
-def extract_single_frame(file_path: str, timestamp_sec: float, output_path: Path, vf_filter: str = "") -> bool:
-    """Извлекает одиночный кадр по таймкоду (с тонмаппингом HDR -> SDR при необходимости)"""
+def extract_single_frame(file_path: str, timestamp_sec: float, output_path: Path, vf_filter: str = "", keyframes_only: bool = True) -> bool:
+    """Извлекает одиночный кадр по таймкоду (по умолчанию только ключевые I-кадры, с тонмаппингом HDR -> SDR при необходимости)"""
     ffmpeg_bin = get_ffmpeg_cmd()
-    cmd = [
-        ffmpeg_bin,
-        "-ss", str(timestamp_sec),
-        "-i", file_path,
-        "-frames:v", "1",
-    ]
-    if vf_filter:
-        cmd.extend(["-vf", vf_filter])
-    cmd.extend([
-        "-q:v", "2",
-        str(output_path),
-        "-y"
-    ])
     timeout_sec = 25 if vf_filter else 10
-    try:
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout_sec, **SUBPROCESS_EXTRA)
-        return res.returncode == 0 and output_path.exists()
-    except Exception as e:
-        print(f"Error extracting frame at {timestamp_sec}: {e}")
-        return False
+
+    def _run(only_key: bool) -> bool:
+        cmd = [ffmpeg_bin, "-ss", str(timestamp_sec)]
+        if only_key:
+            cmd.extend(["-skip_frame", "nokey"])
+        cmd.extend(["-i", file_path, "-frames:v", "1"])
+        if vf_filter:
+            cmd.extend(["-vf", vf_filter])
+        cmd.extend(["-q:v", "2", str(output_path), "-y"])
+        try:
+            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout_sec, **SUBPROCESS_EXTRA)
+            return res.returncode == 0 and output_path.exists()
+        except Exception as e:
+            print(f"Error extracting frame at {timestamp_sec}: {e}")
+            return False
+
+    if _run(keyframes_only):
+        return True
+    if keyframes_only:
+        return _run(False)
+    return False
 
 def generate_screenshots(file_path: str, count: int = 12, start_offset_ratio: float = 0.05, end_offset_ratio: float = 0.07) -> list:
     """Генерирует набор скриншотов с равномерным распределением и пропуском темных сцен"""

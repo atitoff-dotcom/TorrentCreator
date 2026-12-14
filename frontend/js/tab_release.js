@@ -176,15 +176,6 @@ export class ReleaseManager {
     if (!meta) return;
     const isDomestic = checkIsDomestic(meta);
 
-    // Автоматически обновляем подраздел RuTracker
-    if (this.subcatSelect) {
-      if (meta.is_series) {
-        this.subcatSelect.value = isDomestic ? 'russian_serial_hd' : 'foreign_serial_hd';
-      } else {
-        this.subcatSelect.value = isDomestic ? 'russian_hd' : 'foreign_hd';
-      }
-    }
-
     // Обновляем аудиодорожки, если они уже отрисованы
     if (this.audioContainer && this.audioTracksData.length > 0) {
       const rows = this.audioContainer.querySelectorAll('.audio-track-item');
@@ -229,7 +220,6 @@ export class ReleaseManager {
     this.audioBadge = document.getElementById('audioTracksBadge');
     this.subtitlesContainer = document.getElementById('subtitlesContainer');
     this.subtitlesBadge = document.getElementById('subtitlesBadge');
-    this.subcatSelect = document.getElementById('rutrackerSubcategory');
     this.infoFileInput = document.getElementById('infoFileUrl');
     this.infoFileBtn = document.getElementById('uploadInfoFileBtn');
     this.infoFileStatus = document.getElementById('infoFileStatus');
@@ -243,42 +233,26 @@ export class ReleaseManager {
     window.updateDefaultTracker = (tracker) => this.updateTargetTracker(tracker);
   }
 
-  updateTargetTracker(tracker) {
-    this.defaultTracker = tracker || 'kinozal';
-    const isRu = this.defaultTracker === 'rutracker';
+  updateTargetTracker() {
+    this.defaultTracker = 'kinozal';
     if (this.autofillBrowserBtnText) {
-      this.autofillBrowserBtnText.textContent = isRu
-        ? 'Заполнить в открытом окне RuTracker'
-        : 'Заполнить в открытом окне Кинозала';
+      this.autofillBrowserBtnText.textContent = 'Заполнить в открытом окне Кинозала';
     }
     if (this.publishMainBtnText) {
       this.publishMainBtnText.textContent = 'Сформировать PHPBB (вкладка Вывод)';
     }
     if (this.currentTrackerName) {
-      this.currentTrackerName.textContent = isRu ? 'RuTracker' : 'Кинозал';
+      this.currentTrackerName.textContent = 'Кинозал';
     }
   }
 
   bindEvents() {
     if (this.autofillBrowserBtn) {
-      this.autofillBrowserBtn.addEventListener('click', () => {
-        if (this.defaultTracker === 'rutracker') {
-          this.handlePublishRuTracker();
-        } else {
-          this.handlePublishKinozal();
-        }
-      });
+      this.autofillBrowserBtn.addEventListener('click', () => this.handlePublishKinozal());
     }
     const outputAutofillBtn = document.getElementById('outputAutofillBtn');
     if (outputAutofillBtn) {
-      outputAutofillBtn.addEventListener('click', () => {
-        const activeSub = document.querySelector('.output-subtab-btn.active')?.dataset.outputTab || this.defaultTracker || 'kinozal';
-        if (activeSub === 'rutracker') {
-          this.handlePublishRuTracker();
-        } else {
-          this.handlePublishKinozal();
-        }
-      });
+      outputAutofillBtn.addEventListener('click', () => this.handlePublishKinozal());
     }
     if (this.publishMainBtn) {
       this.publishMainBtn.addEventListener('click', () => this.handleGenerateToOutputTab(true));
@@ -290,7 +264,6 @@ export class ReleaseManager {
     const outTabBtn = document.querySelector('.tab-btn[data-tab="tab-output"]');
     if (outTabBtn) {
       outTabBtn.addEventListener('click', () => {
-        this.switchOutputSubtab(this.defaultTracker || 'kinozal');
         if (this.state.currentFilePath) this.handleGenerateToOutputTab(false);
       });
     }
@@ -313,20 +286,6 @@ export class ReleaseManager {
     if (this.infoFileBtn) {
       this.infoFileBtn.addEventListener('click', () => this.uploadMediaInfoPaste());
     }
-    document.querySelectorAll('.output-subtab-btn').forEach(btn => {
-      btn.addEventListener('click', () => this.switchOutputSubtab(btn.dataset.outputTab));
-    });
-  }
-
-  switchOutputSubtab(tracker) {
-    const target = tracker === 'kinozal' ? 'kinozal' : 'rutracker';
-    document.querySelectorAll('.output-subtab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.outputTab === target);
-    });
-    const ruPane = document.getElementById('outputPaneRutracker');
-    const kzPane = document.getElementById('outputPaneKinozal');
-    if (ruPane) ruPane.style.display = target === 'rutracker' ? 'flex' : 'none';
-    if (kzPane) kzPane.style.display = target === 'kinozal' ? 'flex' : 'none';
   }
 
   switchToOutputTab() {
@@ -334,17 +293,12 @@ export class ReleaseManager {
     document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
     document.querySelector('.tab-btn[data-tab="tab-output"]')?.classList.add('active');
     document.getElementById('tab-output')?.classList.add('active');
-    if (this.defaultTracker) {
-      this.switchOutputSubtab(this.defaultTracker);
-    }
   }
 
   populateOutputFields(payload) {
     if (!payload) return;
     const kz = payload.kinozal_fields || {};
     const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v || ''; };
-    set('outRuTitle', payload.rutracker_title);
-    set('outRuBbcode', payload.rutracker_bbcode);
     set('outKzTitle', kz.title_full);
     set('outKzPoster', kz.poster_url);
     set('outKzPre', kz.pre_description);
@@ -359,7 +313,7 @@ export class ReleaseManager {
       return;
     }
     window.showStatus('Формируем PHPBB-шаблоны...', 'info');
-    window.showLoader('Генерация PHPBB...', 'Подготовка BB-кодов для RuTracker и Кинозала');
+    window.showLoader('Генерация PHPBB...', 'Подготовка BB-кодов для Кинозала');
     try {
       const opts = this.getReleaseOptions();
       const payload = await window.pywebview.api.generate_release_data(opts, this.state.uploadedScreenshots);
@@ -784,7 +738,7 @@ export class ReleaseManager {
       translation_type_key: firstRussian.translation_type_key || 'mvo',
       translation_type_label: firstRussian.translation_type_label || 'Профессиональный многоголосый',
       studio: firstRussian.studio_or_desc || '',
-      subcategory_key: this.subcatSelect ? this.subcatSelect.value : 'foreign_hd',
+      subcategory_key: 'foreign_hd',
       info_file_url: (this.infoFileInput?.value || '').trim(),
       meta: currentMeta
     };

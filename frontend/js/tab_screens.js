@@ -7,6 +7,8 @@ export class ScreensManager {
     this.candidateScreens = [];
     this.selectedScreens = [];
     this.uploadedResults = [];
+    this.fullImageCache = new Map();
+    this.viewerIndex = -1;
     this.initElements();
     this.bindEvents();
   }
@@ -17,12 +19,21 @@ export class ScreensManager {
     this.counterEl = document.getElementById('selectedScreensCount');
     this.uploadBtn = document.getElementById('uploadScreensBtn');
     this.addMoreBtn = document.getElementById('addMoreScreensBtn');
+    this.viewerModal = document.getElementById('screenViewerModal');
+    this.viewerTitle = document.getElementById('screenViewerTitle');
+    this.viewerBody = document.getElementById('screenViewerBody');
+    this.viewerImg = document.getElementById('screenViewerImg');
+    this.viewerPrevBtn = document.getElementById('screenViewerPrevBtn');
+    this.viewerNextBtn = document.getElementById('screenViewerNextBtn');
+    this.viewerCloseBtn = document.getElementById('screenViewerCloseBtn');
   }
 
   reset() {
     this.candidateScreens = [];
     this.selectedScreens = [];
     this.uploadedResults = [];
+    this.fullImageCache.clear();
+    this.closeViewer();
     this.state.selectedScreens = [];
     this.state.uploadedScreenshots = [];
 
@@ -55,6 +66,36 @@ export class ScreensManager {
     if (this.uploadBtn) {
       this.uploadBtn.addEventListener('click', () => this.uploadSelected());
     }
+
+    if (this.viewerCloseBtn) {
+      this.viewerCloseBtn.addEventListener('click', () => this.closeViewer());
+    }
+    if (this.viewerPrevBtn) {
+      this.viewerPrevBtn.addEventListener('click', () => this.stepViewer(-1));
+    }
+    if (this.viewerNextBtn) {
+      this.viewerNextBtn.addEventListener('click', () => this.stepViewer(1));
+    }
+    if (this.viewerModal) {
+      this.viewerModal.addEventListener('click', (e) => {
+        if (e.target === this.viewerModal) this.closeViewer();
+      });
+    }
+    if (this.viewerImg && this.viewerBody) {
+      this.viewerImg.addEventListener('click', () => {
+        this.viewerBody.classList.toggle('zoom-actual');
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (!this.viewerModal || !this.viewerModal.classList.contains('active')) return;
+      if (e.key === 'Escape') {
+        this.closeViewer();
+      } else if (e.key === 'ArrowLeft') {
+        this.stepViewer(-1);
+      } else if (e.key === 'ArrowRight') {
+        this.stepViewer(1);
+      }
+    });
   }
 
   async generateScreenshots(filePath, count = 12) {
@@ -145,11 +186,16 @@ export class ScreensManager {
     this.selectedScreens.forEach((item, index) => {
       const div = document.createElement('div');
       div.className = 'screen-thumb';
+      div.title = 'Кликните для полного просмотра';
       div.innerHTML = `
         <img src="${item.data_url}" alt="Отобранный кадр">
         <span class="screen-badge" style="background: rgba(16, 185, 129, 0.85);">${index + 1}</span>
         <button class="screen-remove-btn" title="Убрать" style="position: absolute; bottom: 4px; right: 4px; background: rgba(239, 68, 68, 0.85); border: none; color: #fff; border-radius: 3px; width: 20px; height: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px;">✕</button>
       `;
+
+      div.addEventListener('click', () => {
+        this.openViewer(index);
+      });
 
       const removeBtn = div.querySelector('.screen-remove-btn');
       removeBtn.addEventListener('click', (e) => {
@@ -161,6 +207,66 @@ export class ScreensManager {
 
       this.selectedGrid.appendChild(div);
     });
+  }
+
+  async openViewer(index) {
+    if (!this.viewerModal || !this.selectedScreens.length) return;
+    if (index < 0 || index >= this.selectedScreens.length) return;
+
+    this.viewerIndex = index;
+    const item = this.selectedScreens[index];
+    const total = this.selectedScreens.length;
+
+    if (this.viewerBody) {
+      this.viewerBody.classList.remove('zoom-actual');
+    }
+    if (this.viewerPrevBtn) this.viewerPrevBtn.disabled = total <= 1;
+    if (this.viewerNextBtn) this.viewerNextBtn.disabled = total <= 1;
+
+    this.viewerTitle.textContent = `Скриншот ${index + 1} из ${total} • ${item.timestamp} • загрузка оригинала...`;
+    this.viewerImg.src = item.data_url;
+    this.viewerModal.classList.add('active');
+
+    let fullData = this.fullImageCache.get(item.file_path);
+    if (!fullData && window.pywebview && window.pywebview.api && window.pywebview.api.get_screenshot_full) {
+      try {
+        const res = await window.pywebview.api.get_screenshot_full(item.file_path);
+        if (res && res.data_url) {
+          fullData = res;
+          this.fullImageCache.set(item.file_path, res);
+        }
+      } catch (e) {
+        console.warn('Не удалось загрузить полный скриншот:', e);
+      }
+    }
+
+    // Проверяем, что пользователь не закрыл окно и не переключил кадр
+    if (this.viewerIndex !== index || !this.viewerModal.classList.contains('active')) return;
+
+    if (fullData && fullData.data_url) {
+      this.viewerImg.src = fullData.data_url;
+      const dims = fullData.width && fullData.height ? ` • ${fullData.width}×${fullData.height}` : '';
+      const sizeTxt = fullData.size_kb ? ` • ${fullData.size_kb} КБ` : '';
+      this.viewerTitle.textContent = `Скриншот ${index + 1} из ${total} • ${item.timestamp}${dims}${sizeTxt}`;
+    } else {
+      this.viewerTitle.textContent = `Скриншот ${index + 1} из ${total} • ${item.timestamp}`;
+    }
+  }
+
+  stepViewer(delta) {
+    if (!this.selectedScreens.length || this.viewerIndex < 0) return;
+    const nextIdx = (this.viewerIndex + delta + this.selectedScreens.length) % this.selectedScreens.length;
+    this.openViewer(nextIdx);
+  }
+
+  closeViewer() {
+    if (this.viewerModal) {
+      this.viewerModal.classList.remove('active');
+    }
+    if (this.viewerBody) {
+      this.viewerBody.classList.remove('zoom-actual');
+    }
+    this.viewerIndex = -1;
   }
 
   async uploadSelected() {

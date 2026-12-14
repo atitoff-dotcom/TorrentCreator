@@ -166,6 +166,38 @@ class AppAPI:
         except Exception as e:
             return {"error": str(e)}
 
+    def get_screenshot_full(self, file_path: str):
+        """Возвращает полноразмерный скриншот с диска в виде data URL"""
+        try:
+            import base64
+            from pathlib import Path
+            from PIL import Image
+
+            p = Path(file_path)
+            if not p.is_file():
+                return {"error": "Файл скриншота не найден"}
+
+            raw = p.read_bytes()
+            ext = p.suffix.lower()
+            mime = "image/jpeg" if ext in (".jpg", ".jpeg") else "image/png"
+            width, height = 0, 0
+            try:
+                with Image.open(p) as img:
+                    width, height = img.size
+            except Exception:
+                pass
+
+            b64 = base64.b64encode(raw).decode("ascii")
+            return {
+                "data_url": f"data:{mime};base64,{b64}",
+                "width": width,
+                "height": height,
+                "size_kb": round(len(raw) / 1024, 1),
+                "name": p.name,
+            }
+        except Exception as e:
+            return {"error": str(e)}
+
     def upload_single_screenshot(self, image_path: str, preview_size: int = None):
         """Загружает один скриншот на фотохостинг Fastpic"""
         try:
